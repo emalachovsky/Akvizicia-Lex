@@ -4,6 +4,8 @@ import { buildContractArticles } from '../data/contractContent';
 import {
   formatEUR,
   getClientSignerText,
+  hasAnyPenalty,
+  hasCircumventionPenalty,
   TRANSACTION_CATEGORY_LABELS,
 } from '../data/defaultContract';
 import {
@@ -974,84 +976,190 @@ export function ContractDocumentView({
                   </label>
 
                   {data.includePenalties && (
-                    <div>
-                      <div className="mb-2 text-[12px] font-semibold text-[#78350F]">
-                        Pokuta za priame obídenie Poskytovateľa
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className={labelClass}>Percento z ceny (%)</label>
-                          <input
-                            type="number"
-                            min={1}
-                            max={50}
-                            value={data.penaltyPercent}
-                            onChange={(e) =>
-                              updateField('penaltyPercent', Number(e.target.value) || 15)
-                            }
-                            className={`${inputClass} font-legal-mono`}
-                          />
+                    <div className="space-y-3">
+                      <div className="space-y-2 rounded-md border border-[#E7E0D5] bg-[#FBF9F5] p-2.5">
+                        <div className="text-[11.5px] font-semibold text-[#78350F]">
+                          Pokuta za priame obídenie Poskytovateľa (najvyššia zo zapnutých)
                         </div>
-                        <div>
-                          <label className={labelClass}>Násobok Odmeny (×)</label>
-                          <input
-                            type="number"
-                            min={1}
-                            max={5}
-                            step={0.5}
-                            value={data.circumventionFeeMultiplier}
-                            onChange={(e) =>
-                              updateField(
-                                'circumventionFeeMultiplier',
-                                Number(e.target.value) || 2
-                              )
-                            }
-                            className={`${inputClass} font-legal-mono`}
-                          />
-                        </div>
-                      </div>
-                      <div
-                        className={`mt-3 ${
-                          data.includeStrictNonCompete ? 'grid grid-cols-2 gap-3' : ''
-                        }`}
-                      >
-                        <div>
-                          <label className={labelClass}>Min. pokuta (EUR)</label>
-                          <input
-                            type="number"
-                            min={0}
-                            step={5000}
-                            value={data.penaltyMinEUR}
-                            onChange={(e) =>
-                              updateField('penaltyMinEUR', Number(e.target.value) || 0)
-                            }
-                            className={`${inputClass} font-legal-mono`}
-                          />
-                        </div>
-                        {data.includeStrictNonCompete && (
-                          <div>
-                            <label className={labelClass}>Pokuta konk. (EUR)</label>
+
+                        <div className="rounded border border-[#DFD9CE] bg-white p-2.5">
+                          <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[#1C1917]">
                             <input
-                              type="number"
-                              min={0}
-                              step={5000}
-                              value={data.nonCompetePenaltyEUR}
+                              type="checkbox"
+                              checked={data.includePenaltyPercent}
                               onChange={(e) =>
-                                updateField('nonCompetePenaltyEUR', Number(e.target.value) || 0)
+                                updateField('includePenaltyPercent', e.target.checked)
                               }
-                              className={`${inputClass} font-legal-mono`}
+                              className="h-3.5 w-3.5 accent-[#78350F]"
                             />
+                            <span>Percento z Kúpnej ceny (%)</span>
+                          </label>
+                          {data.includePenaltyPercent && (
+                            <div className="mt-2">
+                              <input
+                                type="number"
+                                min={1}
+                                max={50}
+                                value={data.penaltyPercent}
+                                onChange={(e) =>
+                                  updateField('penaltyPercent', Number(e.target.value) || 15)
+                                }
+                                className={`${inputClass} font-legal-mono`}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="rounded border border-[#DFD9CE] bg-white p-2.5">
+                          <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[#1C1917]">
+                            <input
+                              type="checkbox"
+                              checked={data.includePenaltyMultiplier}
+                              onChange={(e) =>
+                                updateField('includePenaltyMultiplier', e.target.checked)
+                              }
+                              className="h-3.5 w-3.5 accent-[#78350F]"
+                            />
+                            <span>Násobok Odmeny (×)</span>
+                          </label>
+                          {data.includePenaltyMultiplier && (
+                            <div className="mt-2">
+                              <input
+                                type="number"
+                                min={1}
+                                max={5}
+                                step={0.5}
+                                value={data.circumventionFeeMultiplier}
+                                onChange={(e) =>
+                                  updateField(
+                                    'circumventionFeeMultiplier',
+                                    Number(e.target.value) || 2
+                                  )
+                                }
+                                className={`${inputClass} font-legal-mono`}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="rounded border border-[#DFD9CE] bg-white p-2.5">
+                          <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[#1C1917]">
+                            <input
+                              type="checkbox"
+                              checked={data.includePenaltyMin}
+                              onChange={(e) =>
+                                updateField('includePenaltyMin', e.target.checked)
+                              }
+                              className="h-3.5 w-3.5 accent-[#78350F]"
+                            />
+                            <span>Pevná minimálna suma (EUR)</span>
+                          </label>
+                          {data.includePenaltyMin && (
+                            <div className="mt-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step={5000}
+                                value={data.penaltyMinEUR}
+                                onChange={(e) =>
+                                  updateField('penaltyMinEUR', Number(e.target.value) || 0)
+                                }
+                                className={`${inputClass} font-legal-mono`}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {hasCircumventionPenalty(data) && (
+                          <div className="rounded-md border border-[#78350F]/25 bg-white p-2.5 text-[12px]">
+                            <div className="flex justify-between">
+                              <span className="text-[#57534E]">Rozhodná pokuta (najvyššia):</span>
+                              <span className="font-legal-mono font-semibold text-[#78350F]">
+                                {formatEUR(calc.penaltyAmount, false)}
+                              </span>
+                            </div>
                           </div>
                         )}
                       </div>
-                      <div className="mt-3 rounded-md border border-[#78350F]/25 bg-white p-2.5 text-[12px]">
-                        <div className="flex justify-between">
-                          <span className="text-[#57534E]">Rozhodná pokuta (najvyššia):</span>
-                          <span className="font-legal-mono font-semibold text-[#78350F]">
-                            {formatEUR(calc.penaltyAmount, false)}
-                          </span>
+
+                      <div className="space-y-2 rounded-md border border-[#E7E0D5] bg-[#FBF9F5] p-2.5">
+                        <div className="text-[11.5px] font-semibold text-[#78350F]">
+                          Samostatné pevné pokuty
+                        </div>
+
+                        {data.includeStrictNonCompete && (
+                          <div className="rounded border border-[#DFD9CE] bg-white p-2.5">
+                            <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[#1C1917]">
+                              <input
+                                type="checkbox"
+                                checked={data.includeNonCompetePenalty}
+                                onChange={(e) =>
+                                  updateField('includeNonCompetePenalty', e.target.checked)
+                                }
+                                className="h-3.5 w-3.5 accent-[#78350F]"
+                              />
+                              <span>Pokuta za konkurenčnú doložku (EUR)</span>
+                            </label>
+                            {data.includeNonCompetePenalty && (
+                              <div className="mt-2">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step={5000}
+                                  value={data.nonCompetePenaltyEUR}
+                                  onChange={(e) =>
+                                    updateField(
+                                      'nonCompetePenaltyEUR',
+                                      Number(e.target.value) || 0
+                                    )
+                                  }
+                                  className={`${inputClass} font-legal-mono`}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="rounded border border-[#DFD9CE] bg-white p-2.5">
+                          <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[#1C1917]">
+                            <input
+                              type="checkbox"
+                              checked={data.includeConfidentialityPenalty}
+                              onChange={(e) =>
+                                updateField(
+                                  'includeConfidentialityPenalty',
+                                  e.target.checked
+                                )
+                              }
+                              className="h-3.5 w-3.5 accent-[#78350F]"
+                            />
+                            <span>Pokuta za porušenie mlčanlivosti (EUR)</span>
+                          </label>
+                          {data.includeConfidentialityPenalty && (
+                            <div className="mt-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step={1000}
+                                value={data.confidentialityPenaltyEUR}
+                                onChange={(e) =>
+                                  updateField(
+                                    'confidentialityPenaltyEUR',
+                                    Number(e.target.value) || 0
+                                  )
+                                }
+                                className={`${inputClass} font-legal-mono`}
+                              />
+                            </div>
+                          )}
                         </div>
                       </div>
+
+                      {!hasAnyPenalty(data) && (
+                        <div className="rounded-md border border-[#DFD9CE] bg-[#FBF9F5] p-2.5 text-[11.5px] text-[#57534E]">
+                          Všetky jednotlivé pokuty sú vypnuté — v zmluve nezostane žiadna zmluvná pokuta.
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

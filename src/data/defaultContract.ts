@@ -52,6 +52,7 @@ export const DEFAULT_CONTRACT_DATA: ContractData = {
   penaltyMinEUR: 50000,
   circumventionFeeMultiplier: 2,
   nonCompetePenaltyEUR: 30000,
+  confidentialityPenaltyEUR: 10000,
   escrowReleaseDays: 5,
   notaryAnnouncedLater: true,
   notaryName: '[JUDr. Meno a priezvisko, notár]',
@@ -66,6 +67,11 @@ export const DEFAULT_CONTRACT_DATA: ContractData = {
   includeNonSolicitation: true,
   includeStrictNonCompete: true,
   includePenalties: true,
+  includePenaltyPercent: true,
+  includePenaltyMultiplier: true,
+  includePenaltyMin: true,
+  includeNonCompetePenalty: true,
+  includeConfidentialityPenalty: true,
   includeModelExamples: true,
   simplifyVatInContract: true,
   includeExekucnyTitulNote: true,
@@ -205,13 +211,14 @@ export function calculateEscrow(data: ContractData): EscrowCalculation {
     (offeredPurchasePrice * (Number(data.penaltyPercent) || 0)) / 100;
   const penaltyByMultiplier =
     Math.max(0, grossSpread) * (Number(data.circumventionFeeMultiplier) || 0);
-  const penaltyAmount = data.includePenalties
-    ? Math.max(
-        penaltyByPercent,
-        penaltyByMultiplier,
-        Number(data.penaltyMinEUR) || 0
-      )
-    : 0;
+  const activePenaltyValues: number[] = [];
+  if (data.includePenalties) {
+    if (data.includePenaltyPercent) activePenaltyValues.push(penaltyByPercent);
+    if (data.includePenaltyMultiplier) activePenaltyValues.push(penaltyByMultiplier);
+    if (data.includePenaltyMin) activePenaltyValues.push(Number(data.penaltyMinEUR) || 0);
+  }
+  const penaltyAmount =
+    activePenaltyValues.length > 0 ? Math.max(...activePenaltyValues) : 0;
 
   const coProviderSharePercent = data.includeCoProviderOption
     ? Math.min(95, Math.max(0, Number(data.coProviderSharePercent) || 0))
@@ -289,4 +296,62 @@ export function getNotaryFeePayerLabel(payer: ContractData['notaryFeePaidBy']): 
     case 'shared':
       return 'Objednávateľ a Poskytovateľ rovným dielom (50 / 50), ak sa s Kupujúcim nedohodnú inak';
   }
+}
+
+export function hasCircumventionPenalty(
+  data: Pick<
+    ContractData,
+    | 'includePenalties'
+    | 'includePenaltyPercent'
+    | 'includePenaltyMultiplier'
+    | 'includePenaltyMin'
+  >
+): boolean {
+  return (
+    data.includePenalties &&
+    (data.includePenaltyPercent ||
+      data.includePenaltyMultiplier ||
+      data.includePenaltyMin)
+  );
+}
+
+export function hasAnyPenalty(
+  data: Pick<
+    ContractData,
+    | 'includePenalties'
+    | 'includePenaltyPercent'
+    | 'includePenaltyMultiplier'
+    | 'includePenaltyMin'
+    | 'includeStrictNonCompete'
+    | 'includeNonCompetePenalty'
+    | 'includeConfidentialityPenalty'
+  >
+): boolean {
+  return (
+    data.includePenalties &&
+    (hasCircumventionPenalty(data) ||
+      (data.includeStrictNonCompete && data.includeNonCompetePenalty) ||
+      data.includeConfidentialityPenalty)
+  );
+}
+
+export function formatCircumventionPenaltySummary(
+  data: Pick<
+    ContractData,
+    | 'includePenaltyPercent'
+    | 'includePenaltyMultiplier'
+    | 'includePenaltyMin'
+    | 'penaltyPercent'
+    | 'circumventionFeeMultiplier'
+    | 'penaltyMinEUR'
+  >,
+  showDecimals = false
+): string {
+  const parts: string[] = [];
+  if (data.includePenaltyPercent) parts.push(`${data.penaltyPercent} % ceny`);
+  if (data.includePenaltyMultiplier)
+    parts.push(`${data.circumventionFeeMultiplier}× Odmena`);
+  if (data.includePenaltyMin)
+    parts.push(`min. ${formatEUR(data.penaltyMinEUR, showDecimals)}`);
+  return parts.join(' / ');
 }

@@ -4,6 +4,8 @@ import {
   getNotaryFeePayerLabel,
   getNotaryLabel,
   getVatRegimeLabel,
+  hasAnyPenalty,
+  hasCircumventionPenalty,
   isConsumerModeActive,
 } from '../data/defaultContract';
 
@@ -108,6 +110,153 @@ function buildRawContractArticles(
 ): RawContractArticle[] {
   const isDeferred = data.pricingMode === 'deferred_recommendation';
   const isConsumer = isConsumerModeActive(data);
+  const anyPenalty = hasAnyPenalty(data);
+  const circumventionOn = hasCircumventionPenalty(data);
+  const nonCompetePenOn =
+    data.includePenalties &&
+    data.includeStrictNonCompete &&
+    data.includeNonCompetePenalty;
+  const confidentialityPenOn =
+    data.includePenalties && data.includeConfidentialityPenalty;
+
+  const article7Clauses: Array<{ code: string; text: string; subitems?: string[] }> = [];
+  let art7Idx = 1;
+  const nextArt7Code = () => `7.${art7Idx++}.`;
+
+  let circumventionCode: string | null = null;
+  let penaltyClauseCount = 0;
+
+  if (anyPenalty) {
+    if (circumventionOn) {
+      circumventionCode = nextArt7Code();
+      penaltyClauseCount++;
+      const tierItems: Array<{ label: string; desc: string }> = [];
+      const letter = (i: number) => `${String.fromCharCode(97 + i)})`;
+      if (data.includePenaltyPercent) {
+        tierItems.push({
+          label: `${data.penaltyPercent} %`,
+          desc: isDeferred
+            ? `${data.penaltyPercent} % zo skutočnej konečnej Kúpnej ceny dojednanej v Hlavnej zmluve alebo v Cenovom odporúčaní (podľa toho, čo je vyššie${data.includeModelExamples ? `; modelovo ${formatEUR(calc.penaltyByPercent)}` : ''})`
+            : `${data.penaltyPercent} % z celkovej skutočnej Kúpnej ceny transakcie${data.includeModelExamples ? ` (orientačne ${formatEUR(calc.penaltyByPercent)})` : ''}`,
+        });
+      }
+      if (data.includePenaltyMultiplier) {
+        tierItems.push({
+          label: `${data.circumventionFeeMultiplier}× Odmena`,
+          desc: isDeferred
+            ? `${data.circumventionFeeMultiplier}-násobok Odmeny vypočítanej zo skutočnej alebo odporúčanej Kúpnej ceny${data.includeModelExamples ? ` (modelovo ${formatEUR(calc.penaltyByMultiplier)})` : ''}`
+            : `${data.circumventionFeeMultiplier}-násobok dohodnutej Odmeny Poskytovateľa podľa Prílohy č. 1${data.includeModelExamples ? ` (orientačne ${formatEUR(calc.penaltyByMultiplier)})` : ''}`,
+        });
+      }
+      if (data.includePenaltyMin) {
+        tierItems.push({
+          label: `${formatEUR(data.penaltyMinEUR)}`,
+          desc: isDeferred
+            ? `pevná minimálna suma ${formatEUR(data.penaltyMinEUR)} (uplatní sa vždy aj v prípade, že konečná Kúpna cena ešte nebola určená alebo ju Objednávateľ zatají)`
+            : `pevná minimálna suma ${formatEUR(data.penaltyMinEUR)}`,
+        });
+      }
+
+      if (tierItems.length === 1) {
+        article7Clauses.push({
+          code: circumventionCode,
+          text: `Zmluvná pokuta za priame obídenie Poskytovateľa: V prípade, ak Objednávateľ obíde Poskytovateľa a uzavrie Hlavnú zmluvu alebo inú ekonomicky ekvivalentnú transakciu (podľa Článku VI) priamo alebo nepriamo s Kupujúcim, ktorého kontakt Poskytovateľ zabezpečil a oznámil podľa Článku IV, alebo s jeho prepojenou osobou podľa bodu 6.3, a to bez účasti Poskytovateľa, bez uzatvorenia Druhej notárskej zápisnice alebo bez vyplatenia Odmeny Poskytovateľovi, je Objednávateľ povinný zaplatiť Poskytovateľovi zmluvnú pokutu vo výške: ${tierItems[0].desc}.`,
+        });
+      } else {
+        const countWord = tierItems.length === 2 ? 'dvoch súm' : 'troch súm';
+        const subitems = tierItems.map((item, idx) => {
+          const suffix =
+            idx < tierItems.length - 2
+              ? ','
+              : idx === tierItems.length - 2
+                ? ', alebo'
+                : '.';
+          return `${letter(idx)} ${item.desc}${suffix}`;
+        });
+        if (data.includeModelExamples) {
+          subitems.push(
+            isDeferred
+              ? `Modelová rozhodná výška zmluvnej pokuty pri cene ${formatEUR(calc.offeredPurchasePrice)}: ${formatEUR(calc.penaltyAmount)}.`
+              : `Aktuálna rozhodná výška zmluvnej pokuty podľa zadaných parametrov transakcie: ${formatEUR(calc.penaltyAmount)}.`
+          );
+        }
+        article7Clauses.push({
+          code: circumventionCode,
+          text: `Zmluvná pokuta za priame obídenie Poskytovateľa: V prípade, ak Objednávateľ obíde Poskytovateľa a uzavrie Hlavnú zmluvu alebo inú ekonomicky ekvivalentnú transakciu (podľa Článku VI) priamo alebo nepriamo s Kupujúcim, ktorého kontakt Poskytovateľ zabezpečil a oznámil podľa Článku IV, alebo s jeho prepojenou osobou podľa bodu 6.3, a to bez účasti Poskytovateľa, bez uzatvorenia Druhej notárskej zápisnice alebo bez vyplatenia Odmeny Poskytovateľovi, je Objednávateľ povinný zaplatiť Poskytovateľovi zmluvnú pokutu vo výške najvyššej z nasledujúcich ${countWord}:`,
+          subitems,
+        });
+      }
+    } else {
+      article7Clauses.push({
+        code: nextArt7Code(),
+        text: `Nárok na Odmenu a náhradu škody pri obídení Poskytovateľa: V prípade, ak Objednávateľ obíde Poskytovateľa a uzavrie Hlavnú zmluvu alebo inú ekonomicky ekvivalentnú transakciu (podľa Článku VI) priamo alebo nepriamo s Kupujúcim oznámeným podľa Článku IV alebo s jeho prepojenou osobou podľa bodu 6.3 bez účasti Poskytovateľa alebo bez vyplatenia Odmeny cez notársku úschovu podľa Článku V, zostáva v plnom rozsahu zachovaný nárok Poskytovateľa na zaplatenie dohodnutej Odmeny podľa Článku III (vypočítanej zo skutočnej alebo odporúčanej Kúpnej ceny), ako aj právo na náhradu skutočne vzniknutej škody vrátane ušlého zisku.`,
+      });
+    }
+
+    if (nonCompetePenOn) {
+      penaltyClauseCount++;
+      article7Clauses.push({
+        code: nextArt7Code(),
+        text: `Zmluvná pokuta za porušenie konkurenčnej doložky: Za každé jednotlivé porušenie prísnej konkurenčnej doložky podľa bodu 6.4 (najmä využitie konkurenčného sprostredkovateľa na kontakt zabezpečený Poskytovateľom alebo vyzradenie cenovej stratégie Poskytovateľa) alebo za nesplnenie informačnej povinnosti podľa bodu 6.6 je Objednávateľ povinný zaplatiť Poskytovateľovi zmluvnú pokutu vo výške ${formatEUR(data.nonCompetePenaltyEUR)}.`,
+      });
+    }
+
+    if (confidentialityPenOn) {
+      penaltyClauseCount++;
+      article7Clauses.push({
+        code: nextArt7Code(),
+        text: `Zmluvná pokuta za porušenie mlčanlivosti: V prípade, ak Objednávateľ poruší povinnosť mlčanlivosti podľa Článku VIII, je povinný zaplatiť Poskytovateľovi zmluvnú pokutu vo výške ${formatEUR(data.confidentialityPenaltyEUR)} za každé jednotlivé preukázané porušenie.`,
+      });
+    }
+
+    article7Clauses.push({
+      code: nextArt7Code(),
+      text: isConsumer
+        ? `Splatnosť, primeranosť a náhrada škody: Každá zmluvná pokuta podľa tohto Článku bola medzi Zmluvnými stranami osobitne a individuálne dojednaná po predchádzajúcej diskusii a je splatná do 14 dní odo dňa doručenia písomnej výzvy Poskytovateľa na jeho bankový účet uvedený v záhlaví tejto Zmluvy. Zmluvné strany vyhlasujú, že výška dojednaných zmluvných pokút zodpovedá hodnote transakcie a investovaným akvizičným nákladom a považujú ju za primeranú. Zaplatením zmluvnej pokuty nie je dotknuté právo na náhradu škody v zákonnom rozsahu ani kogentné práva Objednávateľa ako spotrebiteľa podľa Občianskeho zákonníka.`
+        : `Splatnosť, kumulácia a náhrada škody: Každá zmluvná pokuta podľa tohto Článku je splatná do 7 pracovných dní odo dňa doručenia písomnej výzvy Poskytovateľa na jeho bankový účet uvedený v záhlaví tejto Zmluvy. Zmluvné strany v zmysle § 300 a § 301 Obchodného zákonníka výslovne vyhlasujú, že výška dojednaných zmluvných pokút zodpovedá hodnote transakcie, investovaným akvizičným nákladom a strate dôveryhodnosti, a preto ju považujú za plne primeranú. Zaplatením zmluvnej pokuty nezaniká nárok Poskytovateľa na zaplatenie pôvodnej Odmeny, ani nárok na splnenie zabezpečenej povinnosti, ani nárok na náhradu škody v plnej výške vrátane ušlého zisku (§ 300 a § 379 Obchodného zákonníka; § 545 ods. 2 Občianskeho zákonníka sa v zmysle obchodnoprávnej úpravy nepoužije).`,
+    });
+
+    const penaltyCodes = article7Clauses
+      .filter((c) => c.text.startsWith('Zmluvná pokuta'))
+      .map((c) => c.code.replace(/\.$/, ''));
+    const cumulationLead =
+      penaltyCodes.length > 1
+        ? `Zmluvné pokuty podľa bodov ${penaltyCodes[0]} až ${penaltyCodes[penaltyCodes.length - 1]} možno v prípade súbehu viacerých samostatných porušení uplatňovať kumulatívne. `
+        : '';
+
+    article7Clauses.push({
+      code: nextArt7Code(),
+      text: `${cumulationLead}Pri omeškaní s úhradou akéhokoľvek peňažného záväzku podľa tejto Zmluvy má oprávnená strana nárok na zákonný úrok z omeškania v obchodnoprávnych vzťahoch podľa § 369 Obchodného zákonníka${
+        isConsumer
+          ? ' (pri spotrebiteľovi sa uplatnia zákonné obmedzenia Občianskeho zákonníka)'
+          : ' a paušálnu náhradu nákladov spojených s uplatnením pohľadávky'
+      }.`,
+    });
+  } else {
+    article7Clauses.push({
+      code: nextArt7Code(),
+      text: `Nárok na Odmenu a náhradu škody pri obídení Poskytovateľa: V prípade, ak Objednávateľ obíde Poskytovateľa a uzavrie Hlavnú zmluvu alebo inú ekonomicky ekvivalentnú transakciu (podľa Článku VI) priamo alebo nepriamo s Kupujúcim oznámeným podľa Článku IV alebo s jeho prepojenou osobou podľa bodu 6.3 bez účasti Poskytovateľa alebo bez vyplatenia Odmeny cez notársku úschovu podľa Článku V, zostáva v plnom rozsahu zachovaný nárok Poskytovateľa na zaplatenie dohodnutej Odmeny podľa Článku III (vypočítanej zo skutočnej alebo odporúčanej Kúpnej ceny), ako aj právo na náhradu skutočne vzniknutej škody vrátane ušlého zisku.`,
+    });
+    article7Clauses.push({
+      code: nextArt7Code(),
+      text: `Pri omeškaní s úhradou akéhokoľvek peňažného záväzku podľa tejto Zmluvy má oprávnená strana nárok na zákonný úrok z omeškania podľa § 369 Obchodného zákonníka${
+        isConsumer
+          ? ' (pri spotrebiteľovi sa uplatnia zákonné obmedzenia Občianskeho zákonníka)'
+          : ' a paušálnu náhradu nákladov spojených s uplatnením pohľadávky'
+      }.`,
+    });
+  }
+
+  let exekucnyTitulCode: string | null = null;
+  if (data.includeExekucnyTitulNote) {
+    exekucnyTitulCode = nextArt7Code();
+    article7Clauses.push({
+      code: exekucnyTitulCode,
+      text: circumventionCode
+        ? `Notárska zápisnica ako exekučný titul (voliteľné zabezpečenie): Zmluvné strany sa môžu osobitne dohodnúť, že záväzok Objednávateľa uhradiť Odmenu a zmluvnú pokutu za obídenie Poskytovateľa podľa bodu ${circumventionCode.replace(/\.$/, '')} bude zároveň spísaný do osobitnej notárskej zápisnice so súhlasom s priamou vykonateľnosťou v zmysle § 45 ods. 2 písm. c) zákona č. 233/1995 Z. z. (Exekučný poriadok).`
+        : `Notárska zápisnica ako exekučný titul (voliteľné zabezpečenie): Zmluvné strany sa môžu osobitne dohodnúť, že záväzok Objednávateľa uhradiť Odmenu podľa Článku III bude zároveň spísaný do osobitnej notárskej zápisnice so súhlasom s priamou vykonateľnosťou v zmysle § 45 ods. 2 písm. c) zákona č. 233/1995 Z. z. (Exekučný poriadok).`,
+    });
+  }
 
   const vatClause = data.simplifyVatInContract
     ? `Daňový režim a prípadná DPH pri predaji Predmetu prevodu nie sú predmetom tejto Zmluvy a budú výlučne upravené v Hlavnej zmluve (Kúpnej zmluve) a pri finančnom vysporiadaní u Notára. Cena Objednávateľa je vždy stanovená bez DPH. Prípadná zákonná DPH vzťahujúca sa na Odmenu Poskytovateľa (ak je Poskytovateľ ku dňu dodania platiteľom DPH) sa riadi platnými právnymi predpismi SR.`
@@ -417,7 +566,7 @@ function buildRawContractArticles(
         },
         {
           code: data.includeCoProviderOption ? '5.7.' : '5.6.',
-          text: data.includePenalties
+          text: anyPenalty
             ? `V prípade, že dôjde k nesplneniu odkladacích podmienok Hlavnej zmluvy bez zavinenia Objednávateľa (napr. zamietnutie vkladu nie z viny Objednávateľa) a prostriedky sa podľa Prvej notárskej zápisnice vrátia Kupujúcemu, nárok na Odmenu za takto nezrealizovanú transakciu nevzniká. Tým nie je dotknutý nárok na zmluvnú pokutu a náhradu škody podľa Článku VII, ak transakcia zlyhala pre úmyselné konanie alebo porušenie Zmluvy zo strany Objednávateľa.`
             : `V prípade, že dôjde k nesplneniu odkladacích podmienok Hlavnej zmluvy bez zavinenia Objednávateľa (napr. zamietnutie vkladu nie z viny Objednávateľa) a prostriedky sa podľa Prvej notárskej zápisnice vrátia Kupujúcemu, nárok na Odmenu za takto nezrealizovanú transakciu nevzniká. Tým nie je dotknutý nárok na náhradu škody (vrátane ušlej Odmeny) podľa Článku VII, ak transakcia zlyhala pre úmyselné konanie alebo porušenie Zmluvy zo strany Objednávateľa.`,
         },
@@ -498,104 +647,27 @@ function buildRawContractArticles(
     },
     {
       number: 'Článok VII',
-      title: data.includePenalties
-        ? 'Zmluvná pokuta za obídenie Poskytovateľa, úroky z omeškania a náhrada škody'
+      title: anyPenalty
+        ? circumventionOn
+          ? 'Zmluvná pokuta za obídenie Poskytovateľa, úroky z omeškania a náhrada škody'
+          : 'Zmluvné pokuty, úroky z omeškania a náhrada škody'
         : 'Následky obídenia Poskytovateľa, úroky z omeškania a náhrada škody',
-      clauses: data.includePenalties
-        ? [
-            {
-              code: '7.1.',
-              text: `Zmluvná pokuta za priame obídenie Poskytovateľa: V prípade, ak Objednávateľ obíde Poskytovateľa a uzavrie Hlavnú zmluvu alebo inú ekonomicky ekvivalentnú transakciu (podľa Článku VI) priamo alebo nepriamo s Kupujúcim, ktorého kontakt Poskytovateľ zabezpečil a oznámil podľa Článku IV, alebo s jeho prepojenou osobou podľa bodu 6.3, a to bez účasti Poskytovateľa, bez uzatvorenia Druhej notárskej zápisnice alebo bez vyplatenia Odmeny Poskytovateľovi, je Objednávateľ povinný zaplatiť Poskytovateľovi zmluvnú pokutu vo výške najvyššej z nasledujúcich troch súm:`,
-              subitems: isDeferred
-                ? [
-                    `a) ${data.penaltyPercent} % zo skutočnej konečnej Kúpnej ceny dojednanej v Hlavnej zmluve alebo v Cenovom odporúčaní (podľa toho, čo je vyššie${data.includeModelExamples ? `; modelovo ${formatEUR(calc.penaltyByPercent)}` : ''}),`,
-                    `b) ${data.circumventionFeeMultiplier}-násobok Odmeny vypočítanej zo skutočnej alebo odporúčanej Kúpnej ceny${data.includeModelExamples ? ` (modelovo ${formatEUR(calc.penaltyByMultiplier)})` : ''}, alebo`,
-                    `c) pevná minimálna suma ${formatEUR(data.penaltyMinEUR)} (uplatní sa vždy aj v prípade, že konečná Kúpna cena ešte nebola určená alebo ju Objednávateľ zatají).`,
-                    ...(data.includeModelExamples
-                      ? [
-                          `Modelová rozhodná výška zmluvnej pokuty pri cene ${formatEUR(calc.offeredPurchasePrice)}: ${formatEUR(calc.penaltyAmount)}.`,
-                        ]
-                      : []),
-                  ]
-                : [
-                    `a) ${data.penaltyPercent} % z celkovej skutočnej Kúpnej ceny transakcie${data.includeModelExamples ? ` (orientačne ${formatEUR(calc.penaltyByPercent)})` : ''},`,
-                    `b) ${data.circumventionFeeMultiplier}-násobok dohodnutej Odmeny Poskytovateľa podľa Prílohy č. 1${data.includeModelExamples ? ` (orientačne ${formatEUR(calc.penaltyByMultiplier)})` : ''}, alebo`,
-                    `c) pevná minimálna suma ${formatEUR(data.penaltyMinEUR)}.`,
-                    ...(data.includeModelExamples
-                      ? [
-                          `Aktuálna rozhodná výška zmluvnej pokuty podľa zadaných parametrov transakcie: ${formatEUR(calc.penaltyAmount)}.`,
-                        ]
-                      : []),
-                  ],
-            },
-            ...(data.includeStrictNonCompete
-              ? [
-                  {
-                    code: '7.2.',
-                    text: `Zmluvná pokuta za porušenie konkurenčnej doložky: Za každé jednotlivé porušenie prísnej konkurenčnej doložky podľa bodu 6.4 (najmä využitie konkurenčného sprostredkovateľa na kontakt zabezpečený Poskytovateľom alebo vyzradenie cenovej stratégie Poskytovateľa) alebo za nesplnenie informačnej povinnosti podľa bodu 6.6 je Objednávateľ povinný zaplatiť Poskytovateľovi zmluvnú pokutu vo výške ${formatEUR(data.nonCompetePenaltyEUR)}.`,
-                  },
-                ]
-              : []),
-            {
-              code: data.includeStrictNonCompete ? '7.3.' : '7.2.',
-              text: `V prípade, ak Objednávateľ poruší povinnosť mlčanlivosti podľa Článku VIII, je povinný zaplatiť Poskytovateľovi zmluvnú pokutu vo výške 10 000,00 EUR za každé jednotlivé preukázané porušenie.`,
-            },
-            {
-              code: data.includeStrictNonCompete ? '7.4.' : '7.3.',
-              text: isConsumer
-                ? `Splatnosť, primeranosť a náhrada škody: Každá zmluvná pokuta podľa tohto Článku bola medzi Zmluvnými stranami osobitne a individuálne dojednaná po predchádzajúcej diskusii a je splatná do 14 dní odo dňa doručenia písomnej výzvy Poskytovateľa na jeho bankový účet uvedený v záhlaví tejto Zmluvy. Zmluvné strany vyhlasujú, že výška dojednaných zmluvných pokút zodpovedá hodnote transakcie a investovaným akvizičným nákladom a považujú ju za primeranú. Zaplatením zmluvnej pokuty nie je dotknuté právo na náhradu škody v zákonnom rozsahu ani kogentné práva Objednávateľa ako spotrebiteľa podľa Občianskeho zákonníka.`
-                : `Splatnosť, kumulácia a náhrada škody: Každá zmluvná pokuta podľa tohto Článku je splatná do 7 pracovných dní odo dňa doručenia písomnej výzvy Poskytovateľa na jeho bankový účet uvedený v záhlaví tejto Zmluvy. Zmluvné strany v zmysle § 300 a § 301 Obchodného zákonníka výslovne vyhlasujú, že výška dojednaných zmluvných pokút zodpovedá hodnote transakcie, investovaným akvizičným nákladom a strate dôveryhodnosti, a preto ju považujú za plne primeranú. Zaplatením zmluvnej pokuty nezaniká nárok Poskytovateľa na zaplatenie pôvodnej Odmeny, ani nárok na splnenie zabezpečenej povinnosti, ani nárok na náhradu škody v plnej výške vrátane ušlého zisku (§ 300 a § 379 Obchodného zákonníka; § 545 ods. 2 Občianskeho zákonníka sa v zmysle obchodnoprávnej úpravy nepoužije).`,
-            },
-            {
-              code: data.includeStrictNonCompete ? '7.5.' : '7.4.',
-              text: `Zmluvné pokuty podľa bodov ${data.includeStrictNonCompete ? '7.1 až 7.3' : '7.1 až 7.2'} možno v prípade súbehu viacerých samostatných porušení uplatňovať kumulatívne. Pri omeškaní s úhradou akéhokoľvek peňažného záväzku podľa tejto Zmluvy má oprávnená strana nárok na zákonný úrok z omeškania v obchodnoprávnych vzťahoch podľa § 369 Obchodného zákonníka${
-                isConsumer ? ' (pri spotrebiteľovi sa uplatnia zákonné obmedzenia Občianskeho zákonníka)' : ' a paušálnu náhradu nákladov spojených s uplatnením pohľadávky'
-              }.`,
-            },
-            ...(data.includeExekucnyTitulNote
-              ? [
-                  {
-                    code: data.includeStrictNonCompete ? '7.6.' : '7.5.',
-                    text: `Notárska zápisnica ako exekučný titul (voliteľné zabezpečenie): Zmluvné strany sa môžu osobitne dohodnúť, že záväzok Objednávateľa uhradiť Odmenu a zmluvnú pokutu za obídenie Poskytovateľa podľa bodu 7.1 bude zároveň spísaný do osobitnej notárskej zápisnice so súhlasom s priamou vykonateľnosťou v zmysle § 45 ods. 2 písm. c) zákona č. 233/1995 Z. z. (Exekučný poriadok).`,
-                  },
-                ]
-              : []),
-          ]
-        : [
-            {
-              code: '7.1.',
-              text: `Nárok na Odmenu a náhradu škody pri obídení Poskytovateľa: V prípade, ak Objednávateľ obíde Poskytovateľa a uzavrie Hlavnú zmluvu alebo inú ekonomicky ekvivalentnú transakciu (podľa Článku VI) priamo alebo nepriamo s Kupujúcim oznámeným podľa Článku IV alebo s jeho prepojenou osobou podľa bodu 6.3 bez účasti Poskytovateľa alebo bez vyplatenia Odmeny cez notársku úschovu podľa Článku V, zostáva v plnom rozsahu zachovaný nárok Poskytovateľa na zaplatenie dohodnutej Odmeny podľa Článku III (vypočítanej zo skutočnej alebo odporúčanej Kúpnej ceny), ako aj právo na náhradu skutočne vzniknutej škody vrátane ušlého zisku.`,
-            },
-            {
-              code: '7.2.',
-              text: `Pri omeškaní s úhradou akéhokoľvek peňažného záväzku podľa tejto Zmluvy má oprávnená strana nárok na zákonný úrok z omeškania podľa § 369 Obchodného zákonníka${
-                isConsumer ? ' (pri spotrebiteľovi sa uplatnia zákonné obmedzenia Občianskeho zákonníka)' : ' a paušálnu náhradu nákladov spojených s uplatnením pohľadávky'
-              }.`,
-            },
-            ...(data.includeExekucnyTitulNote
-              ? [
-                  {
-                    code: '7.3.',
-                    text: `Notárska zápisnica ako exekučný titul (voliteľné zabezpečenie): Zmluvné strany sa môžu osobitne dohodnúť, že záväzok Objednávateľa uhradiť Odmenu podľa Článku III bude zároveň spísaný do osobitnej notárskej zápisnice so súhlasom s priamou vykonateľnosťou v zmysle § 45 ods. 2 písm. c) zákona č. 233/1995 Z. z. (Exekučný poriadok).`,
-                  },
-                ]
-              : []),
-          ],
-      lawyerNote: !data.includePenalties
+      clauses: article7Clauses,
+      lawyerNote: !anyPenalty
         ? {
             heading: 'Zmluva bez zmluvných pokút',
-            body: `Zmluvné pokuty sú vypnuté a v texte zmluvy sa nenachádzajú. V zmluve zostáva priamy nárok na vyplatenie dohodnutej Odmeny, zákonná náhrada škody a úrok z omeškania. Toto nastavenie je vhodné vtedy, keď chcete jednoduchšiu a pre predávajúceho ľahšie prijateľnú zmluvu.`,
+            body: `Všetky zmluvné pokuty sú vypnuté a v texte zmluvy sa nenachádzajú. V zmluve zostáva priamy nárok na vyplatenie dohodnutej Odmeny, zákonná náhrada škody a úrok z omeškania. Toto nastavenie je vhodné vtedy, keď chcete jednoduchšiu a pre predávajúceho ľahšie prijateľnú zmluvu.`,
             riskLevel: 'protection',
           }
         : {
             heading: isConsumer
               ? 'Pozor: primeranosť pokuty pri spotrebiteľovi'
-              : 'Maximálna ochrana: 3-úrovňový vzorec pokuty',
+              : `Aktívne zmluvné pokuty (${penaltyClauseCount})`,
             body: isConsumer
               ? `Pri FO-spotrebiteľovi súd prísnejšie skúma, či zmluvná pokuta nie je neprimeraná (§ 53 OZ). Odporúčam nastaviť pri FO miernejší násobok/percento (napr. 1× Odmena, nie extrémne minimum) a reálne túto klauzulu prejsť pred podpisom.`
-              : `Kombinácia (percento z ceny / násobok Odmeny / pevná minimálna suma) zaručuje, že Objednávateľovi sa ekonomicky nikdy neoplatí obchod zrealizovať bokom. Upozornenie: moderačné právo súdu (§ 301 OBZ) nie je možné zmluvne úplne vylúčiť, no odkaz na konkrétnu hodnotu transakcie a dobrovoľné vyhlásenie primeranosti výrazne znižuje riziko jeho zníženia.${
-                  data.includeExekucnyTitulNote
-                    ? ` Notárska zápisnica s priamou vykonateľnosťou (bod ${data.includeStrictNonCompete ? '7.6' : '7.5'}) je najsilnejšia legálna páka na Slovensku.`
+              : `V texte sú zapnuté iba vami vybrané zmluvné pokuty s automatickým prečíslovaním bodov. Upozornenie: moderačné právo súdu (§ 301 OBZ) nie je možné zmluvne úplne vylúčiť, no odkaz na konkrétnu hodnotu transakcie a dobrovoľné vyhlásenie primeranosti výrazne znižuje riziko jeho zníženia.${
+                  exekucnyTitulCode
+                    ? ` Notárska zápisnica s priamou vykonateľnosťou (bod ${exekucnyTitulCode.replace(/\.$/, '')}) je najsilnejšia legálna páka na Slovensku.`
                     : ''
                 }`,
             riskLevel: 'critical',
@@ -761,7 +833,7 @@ function buildRawContractArticles(
               {
                 code: '13.3.',
                 text: `Individuálne dojednanie: Zmluvné strany výslovne potvrdzujú, že kľúčové ustanovenia tejto Zmluvy — najmä výška Ceny Objednávateľa, vzorec výpočtu Odmeny, mechanizmus dvoch notárskych zápisníc${
-                  data.includePenalties
+                  anyPenalty
                     ? ', dĺžka Ochranného obdobia a zmluvné pokuty podľa Článku VII'
                     : ' a dĺžka Ochranného obdobia'
                 } — neboli Objednávateľovi jednostranne vnútené ako formulárová podmienka, ale boli pred podpisom jednotlivo prerokované a individuálne dojednané, pričom Objednávateľ mal reálnu možnosť navrhnúť ich úpravu (§ 53 Občianskeho zákonníka).`,

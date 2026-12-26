@@ -36,6 +36,10 @@ export function normalizeContractData(raw: Partial<ContractData> | undefined): C
       d.circumventionFeeMultiplier
     ),
     nonCompetePenaltyEUR: safeNumber(parsed.nonCompetePenaltyEUR, d.nonCompetePenaltyEUR),
+    confidentialityPenaltyEUR: safeNumber(
+      parsed.confidentialityPenaltyEUR,
+      d.confidentialityPenaltyEUR
+    ),
     escrowReleaseDays: safeNumber(parsed.escrowReleaseDays, d.escrowReleaseDays),
     contractTermMonths: safeNumber(parsed.contractTermMonths, d.contractTermMonths),
     coProviderSharePercent: safeNumber(
@@ -46,6 +50,30 @@ export function normalizeContractData(raw: Partial<ContractData> | undefined): C
       parsed.sampleBuyerOfferPrice,
       d.sampleBuyerOfferPrice
     ),
+    includePenalties:
+      typeof parsed.includePenalties === 'boolean'
+        ? parsed.includePenalties
+        : d.includePenalties,
+    includePenaltyPercent:
+      typeof parsed.includePenaltyPercent === 'boolean'
+        ? parsed.includePenaltyPercent
+        : d.includePenaltyPercent,
+    includePenaltyMultiplier:
+      typeof parsed.includePenaltyMultiplier === 'boolean'
+        ? parsed.includePenaltyMultiplier
+        : d.includePenaltyMultiplier,
+    includePenaltyMin:
+      typeof parsed.includePenaltyMin === 'boolean'
+        ? parsed.includePenaltyMin
+        : d.includePenaltyMin,
+    includeNonCompetePenalty:
+      typeof parsed.includeNonCompetePenalty === 'boolean'
+        ? parsed.includeNonCompetePenalty
+        : d.includeNonCompetePenalty,
+    includeConfidentialityPenalty:
+      typeof parsed.includeConfidentialityPenalty === 'boolean'
+        ? parsed.includeConfidentialityPenalty
+        : d.includeConfidentialityPenalty,
     client: { ...d.client, ...(parsed.client ?? {}) },
     provider: { ...d.provider, ...(parsed.provider ?? {}) },
     clauseOverrides: parsed.clauseOverrides ?? {},

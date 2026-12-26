@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ContractData, EscrowCalculation } from '../types/contract';
 import {
+  formatCircumventionPenaltySummary,
   formatEUR,
   getClientEntityLabel,
   getClientVatStatusLabel,
@@ -9,6 +10,8 @@ import {
   getNotaryLabel,
   getPricingModeLabel,
   getVatRegimeLabel,
+  hasAnyPenalty,
+  hasCircumventionPenalty,
   isConsumerModeActive,
   TRANSACTION_CATEGORY_LABELS,
 } from '../data/defaultContract';
@@ -38,6 +41,18 @@ export function AnnexesView({ data, calc, onChange, onNotify }: AnnexesViewProps
   };
 
   const isDeferred = data.pricingMode === 'deferred_recommendation';
+  const circumventionOn = hasCircumventionPenalty(data);
+  const nonCompetePenaltyOn =
+    data.includePenalties && data.includeStrictNonCompete && data.includeNonCompetePenalty;
+  const confidentialityPenaltyOn =
+    data.includePenalties && data.includeConfidentialityPenalty;
+  const anyPenalty = hasAnyPenalty(data);
+  const circumventionTierCount = [
+    data.includePenaltyPercent,
+    data.includePenaltyMultiplier,
+    data.includePenaltyMin,
+  ].filter(Boolean).length;
+  const circumventionSummary = formatCircumventionPenaltySummary(data);
 
   const emailSubject = `Oznámenie a registrácia potenciálneho Kupujúceho — ${data.sampleRegistrationId} (k Zmluve č. ${data.contractNumber})`;
   const emailBody = `Vážený Objednávateľ,
@@ -62,9 +77,11 @@ Na uvedeného Kupujúceho a jeho prepojené osoby (§ 66a OBZ, §§ 116–117 OZ
       ? 'prísna konkurenčná doložka, zákaz obchádzania'
       : 'zákaz obchádzania a ochrana pred priamym obchodom'
   } (Článok VI)${
-    data.includePenalties
+    circumventionOn
       ? ' a zmluvná pokuta pre prípad priameho uzatvorenia obchodu mimo notárskej úschovy (Článok VII Zmluvy)'
-      : ' vrátane nároku na dohodnutú Odmenu pri obídení (Článok VII Zmluvy)'
+      : anyPenalty
+        ? ' a dohodnuté zmluvné pokuty (Článok VII Zmluvy)'
+        : ' vrátane nároku na dohodnutú Odmenu pri obídení (Článok VII Zmluvy)'
   }.
 
 S pozdravom
@@ -289,32 +306,57 @@ Tel.: ${data.provider.phone}`;
             </div>
             <div className="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-3">
               <dt className="font-medium text-[#78350F]">
-                {data.includePenalties
-                  ? 'Ochrana a zmluvná pokuta pri obídení'
+                {anyPenalty
+                  ? 'Ochrana a zmluvné pokuty'
                   : 'Ochranné obdobie'}
               </dt>
-              <dd className="sm:col-span-2 text-[#1C1917]">
-                Ochranné obdobie: <strong>{data.protectionMonths} mes.</strong>
-                {data.includeStrictNonCompete && (
-                  <>
-                    {' '}
-                    · Konkurenčná doložka: <strong>{data.nonCompeteMonths} mes.</strong>
-                  </>
-                )}
-                {data.includePenalties && (
-                  <>
-                    {' '}
-                    · Rozhodná pokuta za priame obídenie:{' '}
+              <dd className="sm:col-span-2 text-[#1C1917] space-y-1">
+                <div>
+                  Ochranné obdobie: <strong>{data.protectionMonths} mes.</strong>
+                  {data.includeStrictNonCompete && (
+                    <>
+                      {' '}
+                      · Konkurenčná doložka: <strong>{data.nonCompeteMonths} mes.</strong>
+                    </>
+                  )}
+                </div>
+                {circumventionOn && (
+                  <div>
+                    Pokuta za priame obídenie:{' '}
                     {data.includeModelExamples ? (
-                      <strong className="font-legal-mono text-[#78350F]">
-                        {formatEUR(calc.penaltyAmount)}
-                      </strong>
+                      <>
+                        <strong className="font-legal-mono text-[#78350F]">
+                          {formatEUR(calc.penaltyAmount)}
+                        </strong>{' '}
+                        <span className="text-[#57534E]">
+                          ({circumventionTierCount > 1 ? 'max: ' : ''}
+                          {circumventionSummary})
+                        </span>
+                      </>
                     ) : (
                       <strong className="text-[#78350F]">
-                        max ({data.penaltyPercent} % ceny / {data.circumventionFeeMultiplier}× Odmena / min. {formatEUR(data.penaltyMinEUR)})
+                        {circumventionTierCount > 1
+                          ? `max (${circumventionSummary})`
+                          : circumventionSummary}
                       </strong>
                     )}
-                  </>
+                  </div>
+                )}
+                {nonCompetePenaltyOn && (
+                  <div>
+                    Pokuta za konkurenčnú doložku:{' '}
+                    <strong className="font-legal-mono text-[#78350F]">
+                      {formatEUR(data.nonCompetePenaltyEUR)}
+                    </strong>
+                  </div>
+                )}
+                {confidentialityPenaltyOn && (
+                  <div>
+                    Pokuta za porušenie mlčanlivosti:{' '}
+                    <strong className="font-legal-mono text-[#78350F]">
+                      {formatEUR(data.confidentialityPenaltyEUR)}
+                    </strong>
+                  </div>
                 )}
               </dd>
             </div>
@@ -497,11 +539,24 @@ Tel.: ${data.provider.phone}`;
                 ? 'prísna konkurenčná doložka a zákaz priameho obchodu'
                 : 'zákaz obchádzania a ochrana pred priamym obchodom'}{' '}
               podľa Článku VI Zmluvy.{' '}
-              {data.includePenalties ? (
+              {circumventionOn ? (
+                data.includeModelExamples ? (
+                  <>
+                    Pri obídení Poskytovateľa vzniká nárok na zmluvnú pokutu vo výške{' '}
+                    <strong className="font-legal-mono">{formatEUR(calc.penaltyAmount)}</strong>{' '}
+                    bez vplyvu na nárok na Odmenu a náhradu škody.
+                  </>
+                ) : (
+                  <>
+                    Pri obídení Poskytovateľa vzniká nárok na zmluvnú pokutu podľa Článku VII (
+                    {circumventionSummary}) bez vplyvu na nárok na Odmenu a náhradu škody.
+                  </>
+                )
+              ) : anyPenalty ? (
                 <>
-                  Pri obídení Poskytovateľa vzniká nárok na zmluvnú pokutu vo výške{' '}
-                  <strong className="font-legal-mono">{formatEUR(calc.penaltyAmount)}</strong>{' '}
-                  bez vplyvu na nárok na Odmenu a náhradu škody.
+                  Pri porušení zmluvných povinností sa uplatnia aktívne zmluvné pokuty podľa
+                  Článku VII a súčasne zostáva v plnom rozsahu zachovaný nárok na dohodnutú
+                  Odmenu a náhradu vzniknutej škody.
                 </>
               ) : (
                 <>
@@ -669,10 +724,10 @@ Tel.: ${data.provider.phone}`;
                 <li>
                   <strong>Odporúčané posilnenie (§ 45 Ex. poriadku):</strong> samostatný
                   odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu{' '}
-                  {data.includePenalties
+                  {circumventionOn
                     ? data.includeModelExamples
                       ? `zmluvnej pokuty (${formatEUR(calc.penaltyAmount)}) v prípade obídenia Poskytovateľa.`
-                      : `zmluvnej pokuty podľa Článku VII (min. ${formatEUR(data.penaltyMinEUR)}) v prípade obídenia Poskytovateľa.`
+                      : `zmluvnej pokuty podľa Článku VII (${circumventionSummary}) v prípade obídenia Poskytovateľa.`
                     : `dohodnutej Odmeny podľa Článku III.`}
                 </li>
                 {data.notaryFeePaidBy === 'buyer_first_provider_second' && (

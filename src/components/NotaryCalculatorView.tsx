@@ -1,5 +1,9 @@
 import type { ActiveView, ContractData, EscrowCalculation, VatRegime } from '../types/contract';
-import { formatEUR } from '../data/defaultContract';
+import {
+  formatEUR,
+  hasAnyPenalty,
+  hasCircumventionPenalty,
+} from '../data/defaultContract';
 import { ArrowRight } from 'lucide-react';
 
 interface NotaryCalculatorViewProps {
@@ -33,12 +37,44 @@ export function NotaryCalculatorView({
   const inputClass =
     'w-full rounded-md border border-[#D4CCC0] bg-white px-3.5 py-2.5 text-[14px] text-[#1C1917] font-legal-mono focus:border-[#1E3A5F] focus:outline-none focus:ring-1 focus:ring-[#1E3A5F]';
 
-  const bindingPenaltySource =
-    calc.penaltyAmount === calc.penaltyByPercent
-      ? `${data.penaltyPercent} % z Kúpnej ceny`
-      : calc.penaltyAmount === calc.penaltyByMultiplier
-        ? `${data.circumventionFeeMultiplier}-násobok Odmeny`
-        : 'Pevná minimálna suma';
+  const circumventionOn = hasCircumventionPenalty(data);
+  const nonCompetePenaltyOn =
+    data.includePenalties && data.includeStrictNonCompete && data.includeNonCompetePenalty;
+  const confidentialityPenaltyOn =
+    data.includePenalties && data.includeConfidentialityPenalty;
+  const anyPenalty = hasAnyPenalty(data);
+
+  const enabledTiers: Array<{ key: string; label: string; value: number; cardLabel: string }> = [];
+  if (data.includePenaltyPercent) {
+    enabledTiers.push({
+      key: 'percent',
+      label: `${data.penaltyPercent} % z Kúpnej ceny`,
+      cardLabel: `${data.penaltyPercent} % z Kúpnej ceny`,
+      value: calc.penaltyByPercent,
+    });
+  }
+  if (data.includePenaltyMultiplier) {
+    enabledTiers.push({
+      key: 'multiplier',
+      label: `${data.circumventionFeeMultiplier}-násobok Odmeny`,
+      cardLabel: `${data.circumventionFeeMultiplier}× dohodnutá Odmena`,
+      value: calc.penaltyByMultiplier,
+    });
+  }
+  if (data.includePenaltyMin) {
+    enabledTiers.push({
+      key: 'min',
+      label: 'Pevná minimálna suma',
+      cardLabel: 'Minimálna hranica',
+      value: data.penaltyMinEUR,
+    });
+  }
+
+  const bindingTier = enabledTiers.reduce<(typeof enabledTiers)[number] | null>(
+    (best, tier) => (!best || tier.value > best.value ? tier : best),
+    null
+  );
+  const bindingPenaltySource = bindingTier?.label ?? '';
 
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-10 lg:px-10">
@@ -50,9 +86,9 @@ export function NotaryCalculatorView({
           Kalkulačka notárskeho rozdelenia a pokuty
         </h1>
         <p className="mt-2 max-w-2xl text-[14.5px] leading-[1.6] text-[#57534E]">
-          Overte si presný tok peňazí cez notársku úschovu, dopad slovenskej DPH (23 %) na
-          vašu reálnu maržu, orientačný poplatok notára aj výslednú výšku 3-úrovňovej
-          zmluvnej pokuty pri pokuse o obídenie.
+          Overte si presný tok peňazí cez notársku úschovu, dopad slovenskej DPH ({calc.vatRate} %) na
+          vašu reálnu maržu, orientačný poplatok notára aj výslednú výšku zmluvných pokút podľa
+          vášho nastavenia.
         </p>
       </div>
 
@@ -248,35 +284,59 @@ export function NotaryCalculatorView({
             </label>
 
             {data.includePenalties && (
-              <div>
-                <div className="mb-3 text-[13px] font-semibold text-[#78350F]">
-                  Nastavenie 3-úrovňovej zmluvnej pokuty
+              <div className="space-y-3">
+                <div className="text-[13px] font-semibold text-[#78350F]">
+                  Zapnutie a nastavenie jednotlivých pokút
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="mb-1 block text-[11.5px] text-[#57534E]">
-                      % z ceny
+
+                <div className="space-y-2 rounded-md border border-[#E7E0D5] bg-[#FBF9F5] p-3">
+                  <div className="text-[11.5px] font-semibold text-[#78350F]">
+                    Pokuta za obídenie (najvyššia zo zapnutých)
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded border border-[#DFD9CE] bg-white px-3 py-2">
+                    <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-[#1C1917]">
+                      <input
+                        type="checkbox"
+                        checked={data.includePenaltyPercent}
+                        onChange={(e) =>
+                          updateField('includePenaltyPercent', e.target.checked)
+                        }
+                        className="h-3.5 w-3.5 accent-[#78350F]"
+                      />
+                      <span>% z Kúpnej ceny</span>
                     </label>
                     <input
                       type="number"
                       min={1}
                       max={50}
+                      disabled={!data.includePenaltyPercent}
                       value={data.penaltyPercent}
                       onChange={(e) =>
                         updateField('penaltyPercent', Number(e.target.value) || 15)
                       }
-                      className={inputClass}
+                      className="w-24 rounded-md border border-[#D4CCC0] bg-white px-2.5 py-1.5 text-right text-[13px] text-[#1C1917] font-legal-mono disabled:bg-[#F3EFEA] disabled:text-[#A8A29E] focus:border-[#1E3A5F] focus:outline-none focus:ring-1 focus:ring-[#1E3A5F]"
                     />
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[11.5px] text-[#57534E]">
-                      × Odmena
+
+                  <div className="flex items-center justify-between gap-3 rounded border border-[#DFD9CE] bg-white px-3 py-2">
+                    <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-[#1C1917]">
+                      <input
+                        type="checkbox"
+                        checked={data.includePenaltyMultiplier}
+                        onChange={(e) =>
+                          updateField('includePenaltyMultiplier', e.target.checked)
+                        }
+                        className="h-3.5 w-3.5 accent-[#78350F]"
+                      />
+                      <span>× Odmena</span>
                     </label>
                     <input
                       type="number"
                       min={1}
                       max={5}
                       step={0.5}
+                      disabled={!data.includePenaltyMultiplier}
                       value={data.circumventionFeeMultiplier}
                       onChange={(e) =>
                         updateField(
@@ -284,22 +344,93 @@ export function NotaryCalculatorView({
                           Number(e.target.value) || 2
                         )
                       }
-                      className={inputClass}
+                      className="w-24 rounded-md border border-[#D4CCC0] bg-white px-2.5 py-1.5 text-right text-[13px] text-[#1C1917] font-legal-mono disabled:bg-[#F3EFEA] disabled:text-[#A8A29E] focus:border-[#1E3A5F] focus:outline-none focus:ring-1 focus:ring-[#1E3A5F]"
                     />
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[11.5px] text-[#57534E]">
-                      Min. EUR
+
+                  <div className="flex items-center justify-between gap-3 rounded border border-[#DFD9CE] bg-white px-3 py-2">
+                    <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-[#1C1917]">
+                      <input
+                        type="checkbox"
+                        checked={data.includePenaltyMin}
+                        onChange={(e) =>
+                          updateField('includePenaltyMin', e.target.checked)
+                        }
+                        className="h-3.5 w-3.5 accent-[#78350F]"
+                      />
+                      <span>Min. suma (EUR)</span>
                     </label>
                     <input
                       type="number"
                       min={0}
                       step={5000}
+                      disabled={!data.includePenaltyMin}
                       value={data.penaltyMinEUR}
                       onChange={(e) =>
                         updateField('penaltyMinEUR', Number(e.target.value) || 0)
                       }
-                      className={inputClass}
+                      className="w-28 rounded-md border border-[#D4CCC0] bg-white px-2.5 py-1.5 text-right text-[13px] text-[#1C1917] font-legal-mono disabled:bg-[#F3EFEA] disabled:text-[#A8A29E] focus:border-[#1E3A5F] focus:outline-none focus:ring-1 focus:ring-[#1E3A5F]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-md border border-[#E7E0D5] bg-[#FBF9F5] p-3">
+                  <div className="text-[11.5px] font-semibold text-[#78350F]">
+                    Samostatné pevné pokuty
+                  </div>
+
+                  {data.includeStrictNonCompete && (
+                    <div className="flex items-center justify-between gap-3 rounded border border-[#DFD9CE] bg-white px-3 py-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-[#1C1917]">
+                        <input
+                          type="checkbox"
+                          checked={data.includeNonCompetePenalty}
+                          onChange={(e) =>
+                            updateField('includeNonCompetePenalty', e.target.checked)
+                          }
+                          className="h-3.5 w-3.5 accent-[#78350F]"
+                        />
+                        <span>Konkurenčná doložka (EUR)</span>
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step={5000}
+                        disabled={!data.includeNonCompetePenalty}
+                        value={data.nonCompetePenaltyEUR}
+                        onChange={(e) =>
+                          updateField('nonCompetePenaltyEUR', Number(e.target.value) || 0)
+                        }
+                        className="w-28 rounded-md border border-[#D4CCC0] bg-white px-2.5 py-1.5 text-right text-[13px] text-[#1C1917] font-legal-mono disabled:bg-[#F3EFEA] disabled:text-[#A8A29E] focus:border-[#1E3A5F] focus:outline-none focus:ring-1 focus:ring-[#1E3A5F]"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-3 rounded border border-[#DFD9CE] bg-white px-3 py-2">
+                    <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-[#1C1917]">
+                      <input
+                        type="checkbox"
+                        checked={data.includeConfidentialityPenalty}
+                        onChange={(e) =>
+                          updateField('includeConfidentialityPenalty', e.target.checked)
+                        }
+                        className="h-3.5 w-3.5 accent-[#78350F]"
+                      />
+                      <span>Porušenie mlčanlivosti (EUR)</span>
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1000}
+                      disabled={!data.includeConfidentialityPenalty}
+                      value={data.confidentialityPenaltyEUR}
+                      onChange={(e) =>
+                        updateField(
+                          'confidentialityPenaltyEUR',
+                          Number(e.target.value) || 0
+                        )
+                      }
+                      className="w-28 rounded-md border border-[#D4CCC0] bg-white px-2.5 py-1.5 text-right text-[13px] text-[#1C1917] font-legal-mono disabled:bg-[#F3EFEA] disabled:text-[#A8A29E] focus:border-[#1E3A5F] focus:outline-none focus:ring-1 focus:ring-[#1E3A5F]"
                     />
                   </div>
                 </div>
@@ -481,7 +612,7 @@ export function NotaryCalculatorView({
           </div>
 
           {/* Contractual Penalty Simulation */}
-          {data.includePenalties ? (
+          {circumventionOn ? (
             <div className="rounded-lg border border-[#78350F]/30 bg-white p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#EBE6DF] pb-4">
                 <div>
@@ -489,8 +620,16 @@ export function NotaryCalculatorView({
                     Zmluvná pokuta pri priamom obídení Poskytovateľa (Čl. VII ods. 7.1)
                   </div>
                   <div className="mt-1 text-[13px] text-[#57534E]">
-                    Uplatní sa najvyššia z troch hodnôt (aktuálne rozhoduje:{' '}
-                    <strong>{bindingPenaltySource}</strong>).
+                    {enabledTiers.length > 1 ? (
+                      <>
+                        Uplatní sa najvyššia z {enabledTiers.length} zapnutých hodnôt (aktuálne
+                        rozhoduje: <strong>{bindingPenaltySource}</strong>).
+                      </>
+                    ) : (
+                      <>
+                        Zapnutá je 1 zložka výpočtu: <strong>{bindingPenaltySource}</strong>.
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className="font-legal-mono text-2xl font-semibold text-[#78350F]">
@@ -498,45 +637,82 @@ export function NotaryCalculatorView({
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-3">
-                <div className="rounded bg-[#FBF9F5] p-3">
-                  <div className="text-[12px] text-[#57534E]">
-                    {data.penaltyPercent} % z Kúpnej ceny
+              <div
+                className={`mt-4 grid grid-cols-1 gap-3 text-[13px] ${
+                  enabledTiers.length === 3
+                    ? 'sm:grid-cols-3'
+                    : enabledTiers.length === 2
+                      ? 'sm:grid-cols-2'
+                      : ''
+                }`}
+              >
+                {enabledTiers.map((tier) => (
+                  <div key={tier.key} className="rounded bg-[#FBF9F5] p-3">
+                    <div className="text-[12px] text-[#57534E]">{tier.cardLabel}</div>
+                    <div className="font-legal-mono mt-1 font-semibold text-[#1C1917]">
+                      {formatEUR(tier.value)}
+                    </div>
                   </div>
-                  <div className="font-legal-mono mt-1 font-semibold text-[#1C1917]">
-                    {formatEUR(calc.penaltyByPercent)}
-                  </div>
-                </div>
-                <div className="rounded bg-[#FBF9F5] p-3">
-                  <div className="text-[12px] text-[#57534E]">
-                    {data.circumventionFeeMultiplier}× dohodnutá Odmena
-                  </div>
-                  <div className="font-legal-mono mt-1 font-semibold text-[#1C1917]">
-                    {formatEUR(calc.penaltyByMultiplier)}
-                  </div>
-                </div>
-                <div className="rounded bg-[#FBF9F5] p-3">
-                  <div className="text-[12px] text-[#57534E]">Minimálna hranica</div>
-                  <div className="font-legal-mono mt-1 font-semibold text-[#1C1917]">
-                    {formatEUR(data.penaltyMinEUR)}
-                  </div>
-                </div>
+                ))}
               </div>
 
               <p className="mt-4 text-[12.5px] leading-[1.55] text-[#57534E]">
                 Okrem tejto sumy má Poskytovateľ nárok na uhradenie pôvodnej Odmeny (
                 {formatEUR(calc.providerTotalInvoice)}) a náhradu škody presahujúcu pokutu.
-                {data.includeStrictNonCompete && (
+                {nonCompetePenaltyOn && (
                   <>
                     {' '}
-                    Za samostatné porušenie konkurenčnej doložky (Čl. 6.4) platí pokuta{' '}
+                    Za porušenie konkurenčnej doložky platí samostatná pokuta{' '}
                     <strong className="font-legal-mono">
                       {formatEUR(data.nonCompetePenaltyEUR)}
                     </strong>
                     .
                   </>
                 )}
+                {confidentialityPenaltyOn && (
+                  <>
+                    {' '}
+                    Za porušenie mlčanlivosti platí samostatná pokuta{' '}
+                    <strong className="font-legal-mono">
+                      {formatEUR(data.confidentialityPenaltyEUR)}
+                    </strong>
+                    .
+                  </>
+                )}
               </p>
+            </div>
+          ) : anyPenalty ? (
+            <div className="rounded-lg border border-[#78350F]/30 bg-white p-6 space-y-3">
+              <div className="text-[12px] font-semibold text-[#78350F]">
+                Aktívne pevné zmluvné pokuty (Čl. VII)
+              </div>
+              <p className="text-[13px] text-[#57534E]">
+                Pokuta za priame obídenie je vypnutá — uplatnia sa len nižšie uvedené zapnuté
+                pokuty, popri nároku na pôvodnú Odmenu ({formatEUR(calc.providerTotalInvoice)}) a
+                náhradu škody:
+              </p>
+              <div className="grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-2">
+                {nonCompetePenaltyOn && (
+                  <div className="rounded bg-[#FBF9F5] p-3">
+                    <div className="text-[12px] text-[#57534E]">
+                      Porušenie konkurenčnej doložky
+                    </div>
+                    <div className="font-legal-mono mt-1 font-semibold text-[#78350F]">
+                      {formatEUR(data.nonCompetePenaltyEUR)}
+                    </div>
+                  </div>
+                )}
+                {confidentialityPenaltyOn && (
+                  <div className="rounded bg-[#FBF9F5] p-3">
+                    <div className="text-[12px] text-[#57534E]">
+                      Porušenie mlčanlivosti
+                    </div>
+                    <div className="font-legal-mono mt-1 font-semibold text-[#78350F]">
+                      {formatEUR(data.confidentialityPenaltyEUR)}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             <div className="rounded-lg border border-[#DFD9CE] bg-[#FBF9F5] p-5 text-[13px] leading-[1.55] text-[#57534E]">

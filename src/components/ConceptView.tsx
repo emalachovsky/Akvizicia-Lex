@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import type { ActiveView, ContractData, EscrowCalculation } from '../types/contract';
-import { formatEUR } from '../data/defaultContract';
+import {
+  formatCircumventionPenaltySummary,
+  formatEUR,
+  hasAnyPenalty,
+  hasCircumventionPenalty,
+} from '../data/defaultContract';
 import { ArrowRight, Check, Download, Scale, ShieldAlert, FileText } from 'lucide-react';
 
 interface ConceptViewProps {
@@ -166,19 +171,51 @@ export function ConceptView({
         </div>
 
         <div className="py-6 sm:pl-6">
-          <div className="text-[12px] font-medium text-[#78350F]">
-            {data.includePenalties ? 'Pokuta pri obídení' : 'Ochrana pri obídení'}
-          </div>
-          <div className="font-legal-mono mt-1.5 text-2xl font-semibold text-[#78350F]">
-            {data.includePenalties
-              ? formatEUR(calc.penaltyAmount, false)
-              : 'Bez pokuty'}
-          </div>
-          <div className="mt-1 text-[12px] text-[#78716C] tabular-nums">
-            {data.includePenalties
-              ? `${data.penaltyPercent} % ceny / ${data.circumventionFeeMultiplier}× Odmena / min. ${formatEUR(data.penaltyMinEUR, false)}`
-              : 'Nárok na dohodnutú Odmenu + náhradu škody'}
-          </div>
+          {(() => {
+            const circumventionOn = hasCircumventionPenalty(data);
+            const nonCompetePenaltyOn =
+              data.includePenalties &&
+              data.includeStrictNonCompete &&
+              data.includeNonCompetePenalty;
+            const confidentialityPenaltyOn =
+              data.includePenalties && data.includeConfidentialityPenalty;
+            const anyPenalty = hasAnyPenalty(data);
+            const fixedCount =
+              (nonCompetePenaltyOn ? 1 : 0) + (confidentialityPenaltyOn ? 1 : 0);
+            const maxFixed = Math.max(
+              nonCompetePenaltyOn ? data.nonCompetePenaltyEUR : 0,
+              confidentialityPenaltyOn ? data.confidentialityPenaltyEUR : 0
+            );
+            return (
+              <>
+                <div className="text-[12px] font-medium text-[#78350F]">
+                  {circumventionOn
+                    ? 'Pokuta pri obídení'
+                    : anyPenalty
+                      ? 'Aktívne zmluvné pokuty'
+                      : 'Ochrana pri obídení'}
+                </div>
+                <div className="font-legal-mono mt-1.5 text-2xl font-semibold text-[#78350F]">
+                  {circumventionOn
+                    ? formatEUR(calc.penaltyAmount, false)
+                    : anyPenalty
+                      ? formatEUR(maxFixed, false)
+                      : 'Bez pokuty'}
+                </div>
+                <div className="mt-1 text-[12px] text-[#78716C] tabular-nums">
+                  {circumventionOn
+                    ? formatCircumventionPenaltySummary(data, false)
+                    : anyPenalty
+                      ? fixedCount === 2
+                        ? `Konk. ${formatEUR(data.nonCompetePenaltyEUR, false)} · Mlč. ${formatEUR(data.confidentialityPenaltyEUR, false)}`
+                        : nonCompetePenaltyOn
+                          ? 'Za porušenie konkurenčnej doložky'
+                          : 'Za porušenie mlčanlivosti'
+                      : 'Nárok na dohodnutú Odmenu + náhradu škody'}
+                </div>
+              </>
+            );
+          })()}
         </div>
       </section>
 
@@ -610,69 +647,109 @@ export function ConceptView({
             <ShieldAlert className="h-4 w-4" aria-hidden="true" />
             <span>03. Prísna ochrana pred obídením</span>
           </div>
-          <h2 className="font-display text-3xl font-semibold text-[#1C1917]">
-            {data.includeStrictNonCompete && data.includePenalties
-              ? 'Konkurenčná doložka a 3-úrovňová zmluvná pokuta'
-              : data.includeStrictNonCompete
-                ? 'Konkurenčná doložka a ochrana pred obídením'
-                : data.includePenalties
-                  ? 'Ochrana pred obídením a 3-úrovňová zmluvná pokuta'
-                  : 'Ochrana pred obídením (bez zmluvných pokút)'}
-          </h2>
-          <p className="mt-3 text-[14.5px] leading-[1.65] text-[#44403C]">
-            Do Článkov VI a VII zmluvy sme zapracovali mechanizmus proti situácii, že
-            Objednávateľ vezme kontakt na vášho Kupujúceho a uzavrie obchod bokom:
-          </p>
+          {(() => {
+            const circumventionOn = hasCircumventionPenalty(data);
+            const nonCompetePenaltyOn =
+              data.includePenalties &&
+              data.includeStrictNonCompete &&
+              data.includeNonCompetePenalty;
+            const confidentialityPenaltyOn =
+              data.includePenalties && data.includeConfidentialityPenalty;
+            const anyPenalty = hasAnyPenalty(data);
+            const tierCount = [
+              data.includePenaltyPercent,
+              data.includePenaltyMultiplier,
+              data.includePenaltyMin,
+            ].filter(Boolean).length;
+            const penaltyLabel = circumventionOn
+              ? tierCount > 1
+                ? `${tierCount}-úrovňová zmluvná pokuta`
+                : 'zmluvná pokuta'
+              : 'zmluvné pokuty';
 
-          <dl className="mt-6 divide-y divide-[#DFD9CE] border-y border-[#DFD9CE] text-[14px]">
-            <div className="py-3.5">
-              <dt className="font-semibold text-[#1C1917]">
-                Ochrana pred obídením cez SPV a rodinu ({data.protectionMonths} mes.)
-              </dt>
-              <dd className="mt-1 text-[#57534E]">
-                Vzťahuje sa aj na ovládané spoločnosti (§ 66a OBZ), blízke osoby (§§ 116–117
-                OZ), konateľov a účelové firmy s rovnakým konečným užívateľom výhod podľa
-                AML zákona č. 297/2008 Z. z.
-              </dd>
-            </div>
-            {data.includeStrictNonCompete && (
-              <div className="py-3.5">
-                <dt className="font-semibold text-[#1C1917]">
-                  Prísna konkurenčná doložka ({data.nonCompeteMonths} mes.)
-                </dt>
-                <dd className="mt-1 text-[#57534E]">
-                  Zákaz poveriť konkurenčných poradcov/sprostredkovateľov na vami
-                  registrovaných záujemcov, zákaz vyzradenia vašej cenovej štruktúry a zákaz
-                  ponúkania nižšej ceny bez vašej Odmeny. Presné vymedzenie chráni doložku
-                  pred neplatnosťou podľa zákona č. 187/2021 Z. z. o ochrane hospodárskej
-                  súťaže.
-                </dd>
-              </div>
-            )}
-            {data.includePenalties && (
-              <div className="py-3.5">
-                <dt className="font-semibold text-[#78350F]">
-                  Kombinovaná pokuta za priamy obchod ({formatEUR(calc.penaltyAmount, false)})
-                </dt>
-                <dd className="mt-1 text-[#57534E]">
-                  Objednávateľ platí najvyššiu zo súm: <strong>{data.penaltyPercent} %</strong>{' '}
-                  z kúpnej ceny, <strong>{data.circumventionFeeMultiplier}×</strong> pôvodná
-                  Odmena, alebo minimum <strong>{formatEUR(data.penaltyMinEUR, false)}</strong>.
-                  Súčasne nezaniká nárok na pôvodnú Odmenu ani na náhradu škody!
-                </dd>
-              </div>
-            )}
-            <div className="py-3.5">
-              <dt className="font-semibold text-[#1C1917]">
-                Doložka o informačnej povinnosti a exekučnom titule
-              </dt>
-              <dd className="mt-1 text-[#57534E]">
-                Pri podozrení musí Objednávateľ do 10 dní čestne vyhlásiť, komu Predmet
-                prevodu predal. Voliteľne možno pridať notársku zápisnicu s priamou
-                vykonateľnosťou (§ 45 Exekučného poriadku).
-              </dd>
-            </div>
-          </dl>
+            return (
+              <>
+                <h2 className="font-display text-3xl font-semibold text-[#1C1917]">
+                  {data.includeStrictNonCompete && anyPenalty
+                    ? `Konkurenčná doložka a ${penaltyLabel}`
+                    : data.includeStrictNonCompete
+                      ? 'Konkurenčná doložka a ochrana pred obídením'
+                      : anyPenalty
+                        ? `Ochrana pred obídením a ${penaltyLabel}`
+                        : 'Ochrana pred obídením (bez zmluvných pokút)'}
+                </h2>
+                <p className="mt-3 text-[14.5px] leading-[1.65] text-[#44403C]">
+                  Do Článkov VI a VII zmluvy sme zapracovali mechanizmus proti situácii, že
+                  Objednávateľ vezme kontakt na vášho Kupujúceho a uzavrie obchod bokom:
+                </p>
+
+                <dl className="mt-6 divide-y divide-[#DFD9CE] border-y border-[#DFD9CE] text-[14px]">
+                  <div className="py-3.5">
+                    <dt className="font-semibold text-[#1C1917]">
+                      Ochrana pred obídením cez SPV a rodinu ({data.protectionMonths} mes.)
+                    </dt>
+                    <dd className="mt-1 text-[#57534E]">
+                      Vzťahuje sa aj na ovládané spoločnosti (§ 66a OBZ), blízke osoby (§§ 116–117
+                      OZ), konateľov a účelové firmy s rovnakým konečným užívateľom výhod podľa
+                      AML zákona č. 297/2008 Z. z.
+                    </dd>
+                  </div>
+                  {data.includeStrictNonCompete && (
+                    <div className="py-3.5">
+                      <dt className="font-semibold text-[#1C1917]">
+                        Prísna konkurenčná doložka ({data.nonCompeteMonths} mes.)
+                      </dt>
+                      <dd className="mt-1 text-[#57534E]">
+                        Zákaz poveriť konkurenčných poradcov/sprostredkovateľov na vami
+                        registrovaných záujemcov, zákaz vyzradenia vašej cenovej štruktúry a zákaz
+                        ponúkania nižšej ceny bez vašej Odmeny. Presné vymedzenie chráni doložku
+                        pred neplatnosťou podľa zákona č. 187/2021 Z. z. o ochrane hospodárskej
+                        súťaže.
+                      </dd>
+                    </div>
+                  )}
+                  {circumventionOn && (
+                    <div className="py-3.5">
+                      <dt className="font-semibold text-[#78350F]">
+                        {tierCount > 1
+                          ? `Kombinovaná pokuta za priamy obchod (${formatEUR(calc.penaltyAmount, false)})`
+                          : `Pokuta za priamy obchod (${formatEUR(calc.penaltyAmount, false)})`}
+                      </dt>
+                      <dd className="mt-1 text-[#57534E]">
+                        {tierCount > 1 ? 'Objednávateľ platí najvyššiu zo súm: ' : 'Objednávateľ platí: '}
+                        <strong>{formatCircumventionPenaltySummary(data, false)}</strong>. Súčasne
+                        nezaniká nárok na pôvodnú Odmenu ani na náhradu škody.
+                      </dd>
+                    </div>
+                  )}
+                  {nonCompetePenaltyOn && (
+                    <div className="py-3.5">
+                      <dt className="font-semibold text-[#78350F]">
+                        Pokuta za porušenie konkurenčnej doložky (
+                        {formatEUR(data.nonCompetePenaltyEUR, false)})
+                      </dt>
+                      <dd className="mt-1 text-[#57534E]">
+                        Samostatná pevná zmluvná pokuta za každé preukázané porušenie záväzku
+                        nekonkurovať.
+                      </dd>
+                    </div>
+                  )}
+                  {confidentialityPenaltyOn && (
+                    <div className="py-3.5">
+                      <dt className="font-semibold text-[#78350F]">
+                        Pokuta za porušenie mlčanlivosti (
+                        {formatEUR(data.confidentialityPenaltyEUR, false)})
+                      </dt>
+                      <dd className="mt-1 text-[#57534E]">
+                        Samostatná pevná zmluvná pokuta za vyzradenie dôverných informácií alebo
+                        cenovej štruktúry.
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </>
+            );
+          })()}
         </div>
 
         {/* Column 2: Tax Advisory */}

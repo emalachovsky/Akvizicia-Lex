@@ -56,6 +56,7 @@ export interface ContractData {
   penaltyMinEUR: number;
   circumventionFeeMultiplier: number;
   nonCompetePenaltyEUR: number;
+  confidentialityPenaltyEUR: number;
   escrowReleaseDays: number;
   notaryAnnouncedLater: boolean;
   notaryName: string;
@@ -70,6 +71,11 @@ export interface ContractData {
   includeNonSolicitation: boolean;
   includeStrictNonCompete: boolean;
   includePenalties: boolean;
+  includePenaltyPercent: boolean;
+  includePenaltyMultiplier: boolean;
+  includePenaltyMin: boolean;
+  includeNonCompetePenalty: boolean;
+  includeConfidentialityPenalty: boolean;
   includeModelExamples: boolean;
   simplifyVatInContract: boolean;
   includeExekucnyTitulNote: boolean;

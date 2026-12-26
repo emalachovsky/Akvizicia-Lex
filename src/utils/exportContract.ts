@@ -19,6 +19,7 @@ import {
 import type { ContractData, EscrowCalculation } from '../types/contract';
 import { buildContractArticles } from '../data/contractContent';
 import {
+  formatCircumventionPenaltySummary,
   formatEUR,
   getClientEntityLabel,
   getClientSignerText,
@@ -28,6 +29,8 @@ import {
   getNotaryLabel,
   getPricingModeLabel,
   getVatRegimeLabel,
+  hasAnyPenalty,
+  hasCircumventionPenalty,
   isConsumerModeActive,
   TRANSACTION_CATEGORY_LABELS,
 } from '../data/defaultContract';
@@ -782,17 +785,44 @@ export async function downloadContractDocx(
     ]
   );
 
-  if (data.includePenalties) {
+  const circumventionOn = hasCircumventionPenalty(data);
+  const nonCompetePenaltyOn =
+    data.includePenalties && data.includeStrictNonCompete && data.includeNonCompetePenalty;
+  const confidentialityPenaltyOn =
+    data.includePenalties && data.includeConfidentialityPenalty;
+  const anyPenalty = hasAnyPenalty(data);
+  const circumventionTierCount = [
+    data.includePenaltyPercent,
+    data.includePenaltyMultiplier,
+    data.includePenaltyMin,
+  ].filter(Boolean).length;
+  const circumventionSummary = formatCircumventionPenaltySummary(data);
+
+  if (circumventionOn) {
+    const labelPrefix = circumventionTierCount > 1 ? 'najvyššia zo súm: ' : '';
+    const capPrefix = circumventionTierCount > 1 ? 'Najvyššia zo súm: ' : '';
     annex1Rows.push([
       'Zmluvná pokuta pri obídení Poskytovateľa',
       data.includeModelExamples
-        ? `${formatEUR(calc.penaltyAmount)} (najvyššia zo súm: ${data.penaltyPercent} % ceny, ${data.circumventionFeeMultiplier}× Odmena, min. ${formatEUR(data.penaltyMinEUR)})`
-        : `Najvyššia zo súm: ${data.penaltyPercent} % konečnej ceny, ${data.circumventionFeeMultiplier}× Odmena alebo min. ${formatEUR(data.penaltyMinEUR)}`,
+        ? `${formatEUR(calc.penaltyAmount)} (${labelPrefix}${circumventionSummary})`
+        : `${capPrefix}${circumventionSummary}`,
+    ]);
+  }
+  if (nonCompetePenaltyOn) {
+    annex1Rows.push([
+      'Pokuta za porušenie konkurenčnej doložky',
+      formatEUR(data.nonCompetePenaltyEUR),
+    ]);
+  }
+  if (confidentialityPenaltyOn) {
+    annex1Rows.push([
+      'Pokuta za porušenie mlčanlivosti',
+      formatEUR(data.confidentialityPenaltyEUR),
     ]);
   }
 
   bodyChildren.push(
-    keyValueTable(annex1Rows, data.includePenalties),
+    keyValueTable(annex1Rows, anyPenalty),
     ...signatureTable(
       data.placeOfSigning,
       data.dateOfSigning,
@@ -847,11 +877,13 @@ export async function downloadContractDocx(
               ? 'prísna konkurenčná doložka a zákaz priameho obchodu'
               : 'zákaz obchádzania a ochrana pred priamym obchodom'
           } podľa Článku VI Zmluvy. ${
-            data.includePenalties
+            circumventionOn
               ? data.includeModelExamples
-                ? `Pri obídení Poskytovateľa vzniká nárok na zmluvnú pokutu najmenej vo výške ${formatEUR(calc.penaltyAmount)} bez vplyvu na nárok na Odmenu a náhradu škody.`
-                : `Pri obídení Poskytovateľa vzniká nárok na zmluvnú pokutu podľa Článku VII (najmenej ${formatEUR(data.penaltyMinEUR)}) bez vplyvu na nárok na Odmenu a náhradu škody.`
-              : `Pri obídení Poskytovateľa zostáva v plnom rozsahu zachovaný nárok na dohodnutú Odmenu a náhradu vzniknutej škody (Článok VII).`
+                ? `Pri obídení Poskytovateľa vzniká nárok na zmluvnú pokutu vo výške ${formatEUR(calc.penaltyAmount)} bez vplyvu na nárok na Odmenu a náhradu škody.`
+                : `Pri obídení Poskytovateľa vzniká nárok na zmluvnú pokutu podľa Článku VII (${circumventionSummary}) bez vplyvu na nárok na Odmenu a náhradu škody.`
+              : anyPenalty
+                ? `Pri porušení zmluvných povinností sa uplatnia aktívne zmluvné pokuty podľa Článku VII a súčasne zostáva v plnom rozsahu zachovaný nárok na dohodnutú Odmenu a náhradu vzniknutej škody.`
+                : `Pri obídení Poskytovateľa zostáva v plnom rozsahu zachovaný nárok na dohodnutú Odmenu a náhradu vzniknutej škody (Článok VII).`
           }`,
           { size: 18, color: COLOR_BODY }
         ),
@@ -1022,8 +1054,10 @@ export async function downloadContractDocx(
           color: COLOR_INK,
         }),
         bodyRun(
-          data.includePenalties
-            ? `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu zmluvnej pokuty (${formatEUR(calc.penaltyAmount)}) v prípade obídenia Poskytovateľa.`
+          circumventionOn
+            ? data.includeModelExamples
+              ? `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu zmluvnej pokuty (${formatEUR(calc.penaltyAmount)}) v prípade obídenia Poskytovateľa.`
+              : `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu zmluvnej pokuty podľa Článku VII (${circumventionSummary}) v prípade obídenia Poskytovateľa.`
             : `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu dohodnutej Odmeny podľa Článku III.`
         ),
       ],
