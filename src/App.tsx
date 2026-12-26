@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ActiveView, ContractData, SavedContract } from './types/contract';
 import { calculateEscrow, DEFAULT_CONTRACT_DATA } from './data/defaultContract';
+import { BUILD_FILE_TAG } from './data/buildInfo';
 import { buildContractPlainText } from './utils/contractPlainText';
 import {
   DRAFT_STORAGE_KEY,
@@ -270,6 +271,7 @@ export default function App() {
         .__AKVIZICIALEX_STANDALONE__ === true);
 
   const handleDownloadHtml = async () => {
+    const downloadName = `AkviziciaLex_${BUILD_FILE_TAG}.html`;
     try {
       const response = await fetch('/AkviziciaLex.html', { cache: 'no-store' });
       if (!response.ok) {
@@ -279,20 +281,20 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'AkviziciaLex.html';
+      link.download = downloadName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Samostatný súbor AkviziciaLex.html bol stiahnutý.');
+      showToast(`Samostatný súbor ${downloadName} bol stiahnutý.`);
     } catch {
       const fallback = document.createElement('a');
       fallback.href = '/AkviziciaLex.html';
-      fallback.download = 'AkviziciaLex.html';
+      fallback.download = downloadName;
       document.body.appendChild(fallback);
       fallback.click();
       document.body.removeChild(fallback);
-      showToast('Otváram sťahovanie súboru AkviziciaLex.html.');
+      showToast(`Otváram sťahovanie súboru ${downloadName}.`);
     }
   };
 

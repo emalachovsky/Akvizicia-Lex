@@ -1,4 +1,5 @@
 import type { ActiveView } from '../types/contract';
+import { BUILD_VERSION } from '../data/buildInfo';
 import { Printer } from 'lucide-react';
 
 interface TopBarProps {
@@ -19,13 +20,18 @@ export function TopBar({ activeView, onSelectView, onPrint }: TopBarProps) {
   return (
     <header className="no-print sticky top-0 z-30 border-b border-[#DFD9CE] bg-[#FBF9F5]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-8 px-6 lg:px-10">
-        {/* Zone 1: Single wordmark */}
+        {/* Zone 1: Wordmark + build timestamp */}
         <button
           type="button"
           onClick={() => onSelectView('koncept')}
-          className="font-display cursor-pointer whitespace-nowrap shrink-0 text-2xl font-semibold tracking-tight text-[#1C1917] transition-colors hover:text-[#1E3A5F] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A5F]"
+          className="flex cursor-pointer flex-col items-start gap-0.5 whitespace-nowrap shrink-0 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A5F]"
         >
-          AkvizíciaLex
+          <span className="font-display text-2xl font-semibold leading-none tracking-tight text-[#1C1917] transition-colors hover:text-[#1E3A5F]">
+            AkvizíciaLex
+          </span>
+          <span className="font-legal-mono text-[10.5px] leading-none text-[#78716C]">
+            {BUILD_VERSION}
+          </span>
         </button>
 
         {/* Zone 2: Clean single-line navigation links */}
