@@ -44,7 +44,7 @@ const CHECKLIST_ITEMS = [
     id: 'notary-sync',
     title: 'Zosúladiť znenie oboch zápisníc priamo s vybraným notárom',
     detail:
-      'Prvá zápisnica (Kupujúci ↔ Objednávateľ) musí obsahovať priamy krížový odkaz na výplatu časti ceny podľa Druhej zápisnice (Poskytovateľ ↔ Objednávateľ).',
+      'Prvá zápisnica (Kupujúci ↔ Objednávateľ) musí obsahovať priamy krížový odkaz na výplatu časti ceny podľa Druhej zápisnice (Poskytovateľ ↔ Objednávateľ). Druhá zápisnica sa podpisuje v ten istý deň alebo ešte pred podpisom Hlavnej zmluvy a Prvej zápisnice.',
   },
   {
     id: 'exekucny-titul',

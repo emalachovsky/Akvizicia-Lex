@@ -570,7 +570,7 @@ function buildRawContractArticles(
         },
         {
           code: data.includeCoProviderOption ? '5.5.' : '5.4.',
-          text: `Notár poukáže príslušné finančné prostriedky z úschovy všetkým oprávneným stranám najneskôr do ${data.escrowReleaseDays} pracovných dní odo dňa preukázania splnenia všetkých podmienok určených v notárskych zápisniciach. Podpis Hlavnej zmluvy sa viaže na súčasné alebo predchádzajúce podpísanie oboch notárskych zápisníc.`,
+          text: `Notár poukáže príslušné finančné prostriedky z úschovy všetkým oprávneným stranám najneskôr do ${data.escrowReleaseDays} pracovných dní odo dňa preukázania splnenia všetkých podmienok určených v notárskych zápisniciach. Druhá notárska zápisnica (o rozdelení Kúpnej ceny a Odmene) sa podpisuje najneskôr v ten istý deň ako Prvá notárska zápisnica, alebo ešte pred podpisom Hlavnej zmluvy a Prvej notárskej zápisnice; Objednávateľ sa zaväzuje nepodpísať Hlavnú zmluvu ani Prvú notársku zápisnicu skôr, než bude riadne podpísaná Druhá notárska zápisnica.`,
         },
         {
           code: data.includeCoProviderOption ? '5.6.' : '5.5.',

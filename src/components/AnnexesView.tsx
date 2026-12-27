@@ -649,7 +649,7 @@ Tel.: ${data.provider.phone}`;
                   <strong>Povinný krížový odkaz (bez uvedenia súm):</strong> „Zložená Kúpna
                   cena bude Notárom rozdelená a vyplatená priamo oprávneným príjemcom v
                   súlade s neodvolateľným príkazom Objednávateľa obsiahnutým v Notárskej
-                  zápisnici č. 2 spísanej v ten istý deň pod sp. zn. N .../2026.“
+                  zápisnici č. 2 spísanej v ten istý deň alebo pred podpisom tejto zápisnice pod sp. zn. N .../2026.“
                 </li>
                 <li>
                   <strong>Ochrana obchodného tajomstva:</strong> Prvá zápisnica neuvádza
@@ -752,6 +752,12 @@ Tel.: ${data.provider.phone}`;
                   <strong>Neodvolateľnosť:</strong> pokyn nemožno jednostranne zmeniť ani
                   odvolať bez úradne osvedčeného písomného súhlasu Poskytovateľa. Lehota na
                   výplatu: do {data.escrowReleaseDays} pracovných dní.
+                </li>
+                <li>
+                  <strong>Poradie podpisu:</strong> podpisuje sa najneskôr v ten istý deň ako
+                  Zápisnica č. 1, alebo ešte pred podpisom Hlavnej zmluvy a Zápisnice č. 1.
+                  Objednávateľ nesmie podpísať Hlavnú zmluvu ani Zápisnicu č. 1 skôr, než je
+                  podpísaná Zápisnica č. 2.
                 </li>
                 <li>
                   <strong>Odporúčané posilnenie (§ 45 Ex. poriadku):</strong> samostatný

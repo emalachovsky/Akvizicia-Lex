@@ -965,7 +965,7 @@ export async function downloadContractDocx(
         color: COLOR_BRONZE,
       }),
       bodyRun(
-        '„Zložená Kúpna cena bude Notárom rozdelená a vyplatená priamo oprávneným príjemcom v súlade s neodvolateľným príkazom Objednávateľa obsiahnutým v Notárskej zápisnici č. 2 spísanej v ten istý deň pod sp. zn. N .../2026.“',
+        '„Zložená Kúpna cena bude Notárom rozdelená a vyplatená priamo oprávneným príjemcom v súlade s neodvolateľným príkazom Objednávateľa obsiahnutým v Notárskej zápisnici č. 2 spísanej v ten istý deň alebo pred podpisom tejto zápisnice pod sp. zn. N .../2026.“',
         { italics: true, size: 18, color: COLOR_BODY }
       ),
     ]),
@@ -1060,6 +1060,16 @@ export async function downloadContractDocx(
         bodyRun('Neodvolateľnosť: ', { bold: true, color: COLOR_INK }),
         bodyRun(
           `pokyn nemožno jednostranne zmeniť ani odvolať bez úradne osvedčeného písomného súhlasu pôvodného Poskytovateľa. Lehota na výplatu: do ${data.escrowReleaseDays} pracovných dní.`
+        ),
+      ],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.BOTH,
+      spacing: { before: 0, after: 90, line: 295 },
+      children: [
+        bodyRun('Poradie podpisu: ', { bold: true, color: COLOR_INK }),
+        bodyRun(
+          'Zápisnica č. 2 sa podpisuje najneskôr v ten istý deň ako Zápisnica č. 1, alebo ešte pred podpisom Hlavnej zmluvy a Zápisnice č. 1. Objednávateľ nesmie podpísať Hlavnú zmluvu ani Zápisnicu č. 1 skôr, než je podpísaná Zápisnica č. 2.'
         ),
       ],
     }),
