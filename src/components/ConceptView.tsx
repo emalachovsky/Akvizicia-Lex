@@ -36,9 +36,9 @@ const CHECKLIST_ITEMS = [
   },
   {
     id: 'email-proof',
-    title: 'Oznamovať kupujúcich výhradne na určený e-mail s prílohou',
+    title: 'Oznamovať kupujúcich e-mailom alebo písomným potvrdením Prílohy č. 2',
     detail:
-      'Použiť Prílohu č. 2 (Evidenčný list) a archivovať odoslaný e-mail vrátane hlavičiek pre nespochybniteľnú časovú pečiatku.',
+      'Použiť Prílohu č. 2 (Evidenčný list) a archivovať buď odoslaný e-mail vrátane hlavičiek s časovou pečiatkou, alebo podpísané písomné potvrdenie o jej odovzdaní a prevzatí.',
   },
   {
     id: 'notary-sync',

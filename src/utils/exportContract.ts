@@ -844,7 +844,7 @@ export async function downloadContractDocx(
       spacing: { before: 0, after: 200, line: 300 },
       children: [
         bodyRun(
-          `V súlade s Článkom IV Zmluvy o obchodnej a akvizičnej spolupráci č. ${data.contractNumber} Poskytovateľ týmto písomne oznamuje a registruje nižšie uvedeného potenciálneho Kupujúceho. Dňom odoslania tohto listu na určenú e-mailovú adresu Objednávateľa (${data.notificationEmailClient}) začína plynúť ${data.priorContactProofDays}-dňová lehota na prípadné preukázanie skoršieho aktívneho kontaktu a ochranné obdobie v trvaní ${data.protectionMonths} mesiacov.`,
+          `V súlade s Článkom IV Zmluvy o obchodnej a akvizičnej spolupráci č. ${data.contractNumber} Poskytovateľ týmto písomne oznamuje a registruje nižšie uvedeného potenciálneho Kupujúceho. Dňom odoslania tohto listu na určenú e-mailovú adresu Objednávateľa (${data.notificationEmailClient}) alebo dňom podpisu písomného potvrdenia o jeho odovzdaní a prevzatí Objednávateľom nižšie začína plynúť ${data.priorContactProofDays}-dňová lehota na prípadné preukázanie skoršieho aktívneho kontaktu a ochranné obdobie v trvaní ${data.protectionMonths} mesiacov.`,
           { size: 19, color: COLOR_BODY }
         ),
       ],
@@ -889,6 +889,32 @@ export async function downloadContractDocx(
         ),
       ],
       { fill: COLOR_BRONZE_TINT, borderColor: 'E5D0BA' }
+    ),
+    new Paragraph({
+      spacing: { before: 260, after: 80 },
+      children: [
+        bodyRun('Písomné potvrdenie o odovzdaní a prevzatí Prílohy č. 2 (pri osobnom/písomnom doručení):', {
+          bold: true,
+          size: 18,
+          color: COLOR_INK,
+        }),
+      ],
+    }),
+    new Paragraph({
+      spacing: { before: 0, after: 140, line: 280 },
+      children: [
+        bodyRun(
+          'Objednávateľ svojím podpisom potvrdzuje prevzatie tohto vyplneného Evidenčného listu oznámeného Kupujúceho. Podpis zároveň predstavuje Okamih registrácie podľa Článku IV ods. 4.2 Zmluvy.',
+          { size: 17, color: COLOR_MUTED, italics: true }
+        ),
+      ],
+    }),
+    ...signatureTable(
+      data.placeOfSigning,
+      data.sampleRegistrationDate,
+      `Prevzal (Objednávateľ): ${getClientSignerText(data)}`,
+      `Odovzdal (Poskytovateľ): ${data.provider.representative}`,
+      false
     )
   );
 

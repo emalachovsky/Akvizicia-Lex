@@ -50,9 +50,19 @@ export function buildContractArticles(
   calc: EscrowCalculation
 ): ContractArticle[] {
   const articles = buildRawContractArticles(data, calc);
-  const overrides = data.clauseOverrides ?? {};
-  const subOverrides = data.subitemOverrides ?? {};
-  const deleted = new Set(data.deletedClauses ?? []);
+  const overrides =
+    data.clauseOverrides && typeof data.clauseOverrides === 'object'
+      ? data.clauseOverrides
+      : {};
+  const subOverrides =
+    data.subitemOverrides && typeof data.subitemOverrides === 'object'
+      ? data.subitemOverrides
+      : {};
+  const deleted = new Set(
+    Array.isArray(data.deletedClauses)
+      ? data.deletedClauses.filter((item): item is string => typeof item === 'string')
+      : []
+  );
 
   return articles.map((article) => ({
     ...article,
@@ -60,15 +70,16 @@ export function buildContractArticles(
       .filter((clause) => !deleted.has(getClauseKey(article.number, clause.code)))
       .map((clause) => {
         const key = getClauseKey(article.number, clause.code);
-        const hasOverride = Object.prototype.hasOwnProperty.call(overrides, key);
+        const hasOverride =
+          Object.prototype.hasOwnProperty.call(overrides, key) &&
+          typeof overrides[key] === 'string';
         const rawSubs = clause.subitems ?? [];
         const entries: ContractSubitemEntry[] = rawSubs
           .map((sub, idx) => {
             const subKey = getSubitemKey(article.number, clause.code, idx);
-            const isSubOverridden = Object.prototype.hasOwnProperty.call(
-              subOverrides,
-              subKey
-            );
+            const isSubOverridden =
+              Object.prototype.hasOwnProperty.call(subOverrides, subKey) &&
+              typeof subOverrides[subKey] === 'string';
             return {
               key: subKey,
               text: isSubOverridden ? subOverrides[subKey] : sub,
@@ -489,13 +500,17 @@ function buildRawContractArticles(
       clauses: [
         {
           code: '4.1.',
-          text: `Poskytovateľ oznámi Objednávateľovi identifikačné a kontaktné údaje vytypovaného Kupujúceho elektronickou poštou (e-mailom) odoslanou z adresy Poskytovateľa (${data.notificationEmailProvider}) na adresu Objednávateľa (${data.notificationEmailClient}), a to buď priamo v tele e-mailovej správy alebo ako elektronickú prílohu (najmä formou vyplneného Evidenčného listu Kupujúceho podľa Prílohy č. 2 tejto Zmluvy).`,
+          text: `Poskytovateľ oznámi Objednávateľovi identifikačné a kontaktné údaje vytypovaného Kupujúceho jedným z nasledujúcich spôsobov:`,
+          subitems: [
+            `a) elektronickou poštou (e-mailom) odoslanou z adresy Poskytovateľa (${data.notificationEmailProvider}) na adresu Objednávateľa (${data.notificationEmailClient}), a to buď priamo v tele e-mailovej správy alebo ako elektronickú prílohu (najmä formou vyplneného Evidenčného listu Kupujúceho podľa Prílohy č. 2 tejto Zmluvy), alebo`,
+            `b) písomným odovzdaním vyplnenej Prílohy č. 2 tejto Zmluvy (Evidenčného listu oznámeného Kupujúceho) s písomným potvrdením o jej odovzdaní a prevzatí podpísaným Objednávateľom (alebo osobou oprávnenou konať v jeho mene) s uvedením dátumu prevzatia.`,
+          ],
         },
         {
           code: '4.2.',
           text: isDeferred
-            ? `Oznámenie sa považuje za riadne doručené okamihom jeho odoslania na uvedenú e-mailovú adresu Objednávateľa s časovou pečiatkou servera (ďalej len „Okamih registrácie“). V oznámení Poskytovateľ uvedie minimálne obchodné meno/meno a priezvisko Kupujúceho, IČO alebo iný identifikátor (ak je známy), kontaktnú osobu a e-mail alebo telefónne číslo; konkrétnu konečnú Kúpnu cenu môže Poskytovateľ odporučiť až následne v Cenovom odporúčaní pred uzatvorením Hlavnej zmluvy (Článok III ods. 3.2).`
-            : `Oznámenie sa považuje za riadne doručené okamihom jeho odoslania na uvedenú e-mailovú adresu Objednávateľa s časovou pečiatkou servera (ďalej len „Okamih registrácie“). V oznámení Poskytovateľ uvedie minimálne obchodné meno/meno a priezvisko Kupujúceho, IČO alebo iný identifikátor (ak je známy), kontaktnú osobu, e-mail alebo telefónne číslo a ponúkanú Kúpnu cenu (prípadne jej rámec).`,
+            ? `Oznámenie sa považuje za riadne doručené okamihom odoslania e-mailovej správy na určenú e-mailovú adresu Objednávateľa s časovou pečiatkou servera, alebo okamihom podpisu písomného potvrdenia o odovzdaní a prevzatí Prílohy č. 2 Objednávateľom (ďalej len „Okamih registrácie“). V oznámení Poskytovateľ uvedie minimálne obchodné meno/meno a priezvisko Kupujúceho, IČO alebo iný identifikátor (ak je známy), kontaktnú osobu a e-mail alebo telefónne číslo; konkrétnu konečnú Kúpnu cenu môže Poskytovateľ odporučiť až následne v Cenovom odporúčaní pred uzatvorením Hlavnej zmluvy (Článok III ods. 3.2).`
+            : `Oznámenie sa považuje za riadne doručené okamihom odoslania e-mailovej správy na určenú e-mailovú adresu Objednávateľa s časovou pečiatkou servera, alebo okamihom podpisu písomného potvrdenia o odovzdaní a prevzatí Prílohy č. 2 Objednávateľom (ďalej len „Okamih registrácie“). V oznámení Poskytovateľ uvedie minimálne obchodné meno/meno a priezvisko Kupujúceho, IČO alebo iný identifikátor (ak je známy), kontaktnú osobu, e-mail alebo telefónne číslo a ponúkanú Kúpnu cenu (prípadne jej rámec).`,
         },
         {
           code: '4.3.',
@@ -508,7 +523,7 @@ function buildRawContractArticles(
       ],
       lawyerNote: {
         heading: 'Dôkazné bremeno je na Objednávateľovi',
-        body: `Lehota ${data.priorContactProofDays} pracovné dni zabraňuje účelovému tvrdeniu typu „toho sme už poznali“. Pasívne uloženie kontaktu v CRM alebo vizitka nestačí — vyžaduje sa preukázané aktívne rokovanie o konkrétnom predmete prevodu.`,
+        body: `Oznámenie kontaktu je platné e-mailom aj písomným potvrdením o prevzatí odovzdanej Prílohy č. 2. Lehota ${data.priorContactProofDays} pracovné dni zabraňuje účelovému tvrdeniu typu „toho sme už poznali“ — pasívne uloženie kontaktu v CRM alebo vizitka nestačí.`,
         riskLevel: 'protection',
       },
     },
@@ -769,8 +784,8 @@ function buildRawContractArticles(
         },
       ],
       lawyerNote: {
-        heading: 'Rýchly e-mail vs. KEP',
-        body: 'Bežná registrácia záujemcov prebieha operatívne bežným e-mailom (ktorý ma najnižšiu bariéru), zatiaľ čo zásadné zmeny ceny či dodatky vyžadujú písomný podpis alebo kvalifikovaný e-podpis (KEP).',
+        heading: 'Rýchly e-mail, Príloha č. 2 vs. KEP',
+        body: 'Bežná registrácia záujemcov prebieha operatívne e-mailom alebo písomným potvrdením o prevzatí odovzdanej Prílohy č. 2, zatiaľ čo zásadné zmeny ceny či dodatky vyžadujú písomný podpis oboch strán alebo kvalifikovaný e-podpis (KEP).',
         riskLevel: 'protection',
       },
     },

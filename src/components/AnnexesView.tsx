@@ -473,7 +473,8 @@ Tel.: ${data.provider.phone}`;
               <strong>{data.contractNumber}</strong> Poskytovateľ týmto písomne oznamuje a
               registruje nižšie uvedeného potenciálneho Kupujúceho. Dňom odoslania tohto
               listu na určenú e-mailovú adresu Objednávateľa (
-              <strong>{data.notificationEmailClient}</strong>) začína plynúť{' '}
+              <strong>{data.notificationEmailClient}</strong>) alebo dňom podpisu písomného
+              potvrdenia o jeho odovzdaní a prevzatí Objednávateľom nižšie začína plynúť{' '}
               {data.priorContactProofDays}-dňová lehota na prípadné preukázanie skoršieho
               aktívneho kontaktu a ochranné obdobie v trvaní {data.protectionMonths} mesiacov.
             </p>
@@ -564,6 +565,37 @@ Tel.: ${data.provider.phone}`;
                   dohodnutú Odmenu a náhradu vzniknutej škody (Článok VII).
                 </>
               )}
+            </div>
+
+            <div className="mt-10 border-t border-[#DFD9CE] pt-6 print-avoid-break">
+              <div className="text-[13px] font-semibold text-[#1C1917]">
+                Písomné potvrdenie o odovzdaní a prevzatí Prílohy č. 2 (pri osobnom/písomnom doručení)
+              </div>
+              <p className="mt-1.5 text-[12.5px] leading-[1.5] text-[#57534E]">
+                Objednávateľ svojím podpisom potvrdzuje prevzatie tohto vyplneného Evidenčného
+                listu oznámeného Kupujúceho. Podpis zároveň predstavuje Okamih registrácie
+                podľa Článku IV ods. 4.2 Zmluvy.
+              </p>
+              <div className="mt-4 text-[12.5px] text-[#57534E]">
+                V {data.placeOfSigning}, dňa{' '}
+                <span className="font-legal-mono text-[#1C1917]">
+                  {data.sampleRegistrationDate}
+                </span>
+              </div>
+              <div className="mt-12 grid grid-cols-1 gap-10 sm:grid-cols-2">
+                <div className="text-center">
+                  <div className="mx-auto mb-2 w-56 border-b border-[#1C1917]" />
+                  <div className="text-[13px] font-semibold text-[#1C1917]">
+                    Prevzal (Objednávateľ)
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="mx-auto mb-2 w-56 border-b border-[#1C1917]" />
+                  <div className="text-[13px] font-semibold text-[#1C1917]">
+                    Odovzdal (Poskytovateľ)
+                  </div>
+                </div>
+              </div>
             </div>
           </article>
         </div>
