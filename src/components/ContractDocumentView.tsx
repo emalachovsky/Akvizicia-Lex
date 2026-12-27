@@ -904,9 +904,28 @@ export function ContractDocumentView({
             {editorTab === 'ochrana' && (
               <div className="space-y-4">
                 <div className="text-[12px] leading-[1.45] text-[#57534E]">
-                  Nastavenie prísnej konkurenčnej doložky (Čl. VI) a 3-úrovňovej zmluvnej
-                  pokuty za priame obídenie Poskytovateľa (Čl. VII).
+                  Nastavenie výhradnosti, konkurenčnej doložky (Čl. VI) a zmluvných pokút
+                  za porušenie alebo priame obídenie Poskytovateľa (Čl. VII).
                 </div>
+
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[#DFD9CE] bg-white p-3">
+                  <input
+                    type="checkbox"
+                    checked={data.includeExclusivity}
+                    onChange={(e) =>
+                      updateField('includeExclusivity', e.target.checked)
+                    }
+                    className="mt-0.5 h-4 w-4 accent-[#1E3A5F]"
+                  />
+                  <span className="text-[12.5px] leading-[1.4] text-[#1C1917]">
+                    <strong>Výhradnosť spolupráce</strong>
+                    <span className="block text-[#57534E]">
+                      Objednávateľ nesmie predávať cez iných, sám aktívne ponúkať ani
+                      zverejňovať ponuku na realitných portáloch. Po vypnutí je zmluva
+                      nevýhradná.
+                    </span>
+                  </span>
+                </label>
 
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[#DFD9CE] bg-white p-3">
                   <input
@@ -1188,7 +1207,7 @@ export function ContractDocumentView({
                     className="mt-0.5 h-4 w-4 accent-[#1E3A5F]"
                   />
                   <span className="text-[12.5px] text-[#1C1917]">
-                    Opcia notárskej zápisnice ako exekučného titulu (Čl. 7.6)
+                    Opcia notárskej zápisnice ako exekučného titulu (Čl. VII a Príloha č. 3)
                   </span>
                 </label>
 
@@ -1334,13 +1353,18 @@ export function ContractDocumentView({
                     <span className="text-[12.5px] leading-[1.4] text-[#1C1917]">
                       <strong>Možnosť ďalšej s.r.o. v 2. zápisnici</strong>
                       <span className="block text-[#57534E]">
-                        Rozdelenie Odmeny medzi viacerých Poskytovateľov (Čl. V ods. 5.3).
+                        Presné rozdelenie Odmeny a údaje ďalšej s.r.o. sa určia až v Druhej
+                        notárskej zápisnici (Čl. V ods. 5.3).
                       </span>
                     </span>
                   </label>
 
                   {data.includeCoProviderOption && (
                     <div className="space-y-2.5 rounded-md border border-[#DFD9CE] bg-white/70 p-3">
+                      <div className="text-[11.5px] leading-[1.45] text-[#57534E]">
+                        Údaje nižšie slúžia len na interný prepočet v kalkulačke — v texte
+                        zmluvy ani v Prílohe č. 3 sa napevno neuvádzajú.
+                      </div>
                       <div>
                         <label className={labelClass}>Obchodné meno ďalšej s.r.o.</label>
                         <input

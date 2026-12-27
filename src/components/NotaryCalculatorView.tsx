@@ -453,9 +453,9 @@ export function NotaryCalculatorView({
               </span>
             </label>
             {data.includeCoProviderOption && (
-              <div>
+              <div className="space-y-1.5">
                 <label className="mb-1 block text-[12px] text-[#57534E]">
-                  Podiel ďalšej s.r.o. z celkovej Odmeny (%)
+                  Modelový podiel ďalšej s.r.o. z Odmeny (%)
                 </label>
                 <input
                   type="number"
@@ -470,6 +470,10 @@ export function NotaryCalculatorView({
                   }
                   className={inputClass}
                 />
+                <p className="text-[11.5px] leading-[1.4] text-[#78716C]">
+                  Len pre interný prepočet — presné delenie sa určí až v Druhej notárskej
+                  zápisnici.
+                </p>
               </div>
             )}
           </div>

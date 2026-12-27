@@ -50,6 +50,10 @@ export function normalizeContractData(raw: Partial<ContractData> | undefined): C
       parsed.sampleBuyerOfferPrice,
       d.sampleBuyerOfferPrice
     ),
+    includeExclusivity:
+      typeof parsed.includeExclusivity === 'boolean'
+        ? parsed.includeExclusivity
+        : d.includeExclusivity,
     includePenalties:
       typeof parsed.includePenalties === 'boolean'
         ? parsed.includePenalties

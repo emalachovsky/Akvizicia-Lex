@@ -104,7 +104,7 @@ v nadväznosti na registráciu Kupujúceho (${data.sampleBuyerName}, ev. č. ${d
       : `\n  (základ dane bez DPH: ${formatEUR(calc.providerNetRevenue)}, DPH ${data.vatRate} %: ${formatEUR(calc.providerVatAmount)})`
   }${
     data.includeCoProviderOption
-      ? `\n\nV zmysle Článku V ods. 5.3 Zmluvy bude Odmena v Druhej notárskej zápisnici rozdelená nasledovne:\n• Pôvodný Poskytovateľ (${data.provider.name}, ${calc.primaryProviderSharePercent} %): ${formatEUR(calc.primaryProviderShareAmount)} — IBAN: ${data.provider.iban}\n• Ďalší Poskytovateľ (${data.coProviderName}, IČO: ${data.coProviderIco}, ${data.coProviderSharePercent} %): ${formatEUR(calc.coProviderShareAmount)} — IBAN: ${data.coProviderIban}\nKaždý Poskytovateľ vystaví samostatnú faktúru na svoj podiel.`
+      ? `\n\nV zmysle Článku V ods. 5.3 Zmluvy sa prípadný ďalší Poskytovateľ (obchodné meno, IČO, IBAN) a presné rozdelenie celkovej Odmeny určia až priamo v Druhej notárskej zápisnici. Každý Poskytovateľ vystaví samostatnú faktúru na svoj podiel.`
       : ''
   }
 
@@ -302,6 +302,14 @@ Tel.: ${data.provider.phone}`;
               <dt className="font-medium text-[#57534E]">Úhrada poplatkov notára</dt>
               <dd className="sm:col-span-2 text-[#1C1917]">
                 {getNotaryFeePayerLabel(data.notaryFeePaidBy)}
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-3">
+              <dt className="font-medium text-[#57534E]">Režim výhradnosti</dt>
+              <dd className="sm:col-span-2 text-[#1C1917]">
+                {data.includeExclusivity
+                  ? 'Výhradná spolupráca — bez predaja cez iných, vlastného aktívneho ponúkania a realitných portálov'
+                  : 'Nevýhradná spolupráca (ochrana registrovaných Kupujúcich ostáva zachovaná)'}
               </dd>
             </div>
             <div className="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-3">
@@ -695,57 +703,35 @@ Tel.: ${data.provider.phone}`;
                 </li>
                 <li>
                   <strong>
-                    Druhá výplata (Poskytovateľ — {isDeferred ? 'zvyšný rozdiel cien' : 'Odmena'}):
+                    Druhá výplata (Odmena Poskytovateľa — {isDeferred ? 'zvyšný rozdiel cien' : 'Odmena'}):
                   </strong>{' '}
                   {isDeferred && !data.includeModelExamples ? (
-                    <>
-                      <span className="font-semibold text-[#1E3A5F]">
-                        {data.includeCoProviderOption
-                          ? `${calc.primaryProviderSharePercent} % zo zvyšného rozdielu nad Cenu Objednávateľa`
-                          : 'celý zvyšný rozdiel nad Cenu Objednávateľa'}
-                      </span>{' '}
-                    </>
+                    <span className="font-semibold text-[#1E3A5F]">
+                      celý zvyšný rozdiel nad Cenu Objednávateľa
+                    </span>
                   ) : (
                     <>
                       <span className="font-legal-mono font-semibold text-[#1E3A5F]">
-                        {formatEUR(
-                          data.includeCoProviderOption
-                            ? calc.primaryProviderShareAmount
-                            : calc.providerTotalInvoice
-                        )}
+                        {formatEUR(calc.providerTotalInvoice)}
                       </span>
-                      {data.includeCoProviderOption
-                        ? ` (${calc.primaryProviderSharePercent} % z celkovej Odmeny ${formatEUR(calc.providerTotalInvoice)})`
-                        : isDeferred
-                          ? ' (modelovo; definitívna suma = rozdiel konečnej ceny)'
-                          : ''}{' '}
+                      {isDeferred
+                        ? ' (modelovo; definitívna suma = rozdiel konečnej ceny)'
+                        : ''}
                     </>
-                  )}
+                  )}{' '}
                   na účet{' '}
-                  <span className="font-legal-mono text-[12px]">{data.provider.iban}</span>.
+                  <span className="font-legal-mono text-[12px]">{data.provider.iban}</span>
+                  {data.includeCoProviderOption
+                    ? ' (príp. rozdelená medzi viacerých Poskytovateľov podľa nižšie uvedeného bodu).'
+                    : '.'}
                 </li>
                 {data.includeCoProviderOption && (
                   <li>
-                    <strong>
-                      Tretia výplata (ďalší Poskytovateľ — {data.coProviderName}):
-                    </strong>{' '}
-                    {isDeferred && !data.includeModelExamples ? (
-                      <>
-                        <span className="font-semibold text-[#1C1917]">
-                          {data.coProviderSharePercent} % z Odmeny
-                        </span>{' '}
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-legal-mono font-semibold text-[#1C1917]">
-                          {formatEUR(calc.coProviderShareAmount)}
-                        </span>{' '}
-                        ({data.coProviderSharePercent} % z Odmeny){' '}
-                      </>
-                    )}
-                    na účet{' '}
-                    <span className="font-legal-mono text-[12px]">{data.coProviderIban}</span>.
-                    Pristúpi k 2. zápisnici a vystaví samostatnú faktúru.
+                    <strong>Delenie Odmeny medzi viacerých Poskytovateľov:</strong>{' '}
+                    identifikácia prípadného ďalšieho Poskytovateľa (obchodné meno, IČO, IBAN)
+                    a presné rozdelenie celkovej Odmeny sa určia až priamo v Druhej notárskej
+                    zápisnici (bez navýšenia celkovej Odmeny alebo Ceny Objednávateľa). Každý
+                    Poskytovateľ vystaví samostatnú faktúru na svoj podiel.
                   </li>
                 )}
                 <li>
@@ -759,15 +745,17 @@ Tel.: ${data.provider.phone}`;
                   Objednávateľ nesmie podpísať Hlavnú zmluvu ani Zápisnicu č. 1 skôr, než je
                   podpísaná Zápisnica č. 2.
                 </li>
-                <li>
-                  <strong>Odporúčané posilnenie (§ 45 Ex. poriadku):</strong> samostatný
-                  odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu{' '}
-                  {circumventionOn
-                    ? data.includeModelExamples
-                      ? `zmluvnej pokuty (${formatEUR(calc.penaltyAmount)}) v prípade obídenia Poskytovateľa.`
-                      : `zmluvnej pokuty podľa Článku VII (${circumventionSummary}) v prípade obídenia Poskytovateľa.`
-                    : `dohodnutej Odmeny podľa Článku III.`}
-                </li>
+                {data.includeExekucnyTitulNote && (
+                  <li>
+                    <strong>Odporúčané posilnenie (§ 45 Ex. poriadku):</strong> samostatný
+                    odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu{' '}
+                    {circumventionOn
+                      ? data.includeModelExamples
+                        ? `zmluvnej pokuty (${formatEUR(calc.penaltyAmount)}) v prípade obídenia Poskytovateľa.`
+                        : `zmluvnej pokuty podľa Článku VII (${circumventionSummary}) v prípade obídenia Poskytovateľa.`
+                      : `dohodnutej Odmeny podľa Článku III.`}
+                  </li>
+                )}
                 {data.notaryFeePaidBy === 'buyer_first_provider_second' && (
                   <li>
                     <strong>Poplatok za 2. zápisnicu:</strong> hradí Poskytovateľ.
@@ -950,7 +938,7 @@ Tel.: ${data.provider.phone}`;
                 </h2>
                 <p className="mt-1 text-[13px] text-[#57534E]">
                   Odošlite najneskôr {data.priceRecommendationNoticeDays} dní pred uzatvorením
-                  Hlavnej zmluvy, keď už máte vyrokovanú konečnú Kúpnu cenu (Čl. III ods. 3.2).
+                  Hlavnej zmluvy, keď je známa odporúčaná konečná Kúpna cena (Čl. III ods. 3.2).
                 </p>
               </div>
               <button

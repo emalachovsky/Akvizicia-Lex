@@ -66,7 +66,10 @@ export function ConceptView({
     setChecked((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const completedCount = Object.values(checked).filter(Boolean).length;
+  const visibleChecklist = CHECKLIST_ITEMS.filter(
+    (item) => item.id !== 'exekucny-titul' || data.includeExekucnyTitulNote
+  );
+  const completedCount = visibleChecklist.filter((item) => checked[item.id]).length;
 
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-10 lg:px-10 lg:py-14">
@@ -694,6 +697,18 @@ export function ConceptView({
                       AML zákona č. 297/2008 Z. z.
                     </dd>
                   </div>
+                  <div className="py-3.5">
+                    <dt className="font-semibold text-[#1C1917]">
+                      {data.includeExclusivity
+                        ? 'Výhradnosť spolupráce'
+                        : 'Nevýhradný režim spolupráce'}
+                    </dt>
+                    <dd className="mt-1 text-[#57534E]">
+                      {data.includeExclusivity
+                        ? 'Objednávateľ nesmie počas trvania zmluvy predávať cez iných sprostredkovateľov, sám aktívne ponúkať ani zverejňovať ponuku na realitných portáloch.'
+                        : 'Objednávateľ môže ponúkať aj sám alebo cez tretie osoby, no ochrana a Odmena za už registrovaných kupujúcich ostávajú zachované.'}
+                    </dd>
+                  </div>
                   {data.includeStrictNonCompete && (
                     <div className="py-3.5">
                       <dt className="font-semibold text-[#1C1917]">
@@ -837,12 +852,12 @@ export function ConceptView({
             </h2>
           </div>
           <div className="text-[13px] font-medium text-[#57534E] tabular-nums">
-            Splnené: {completedCount} / {CHECKLIST_ITEMS.length}
+            Splnené: {completedCount} / {visibleChecklist.length}
           </div>
         </div>
 
         <div className="divide-y divide-[#DFD9CE] rounded-lg border border-[#DFD9CE] bg-white">
-          {CHECKLIST_ITEMS.map((item) => {
+          {visibleChecklist.map((item) => {
             const isDone = Boolean(checked[item.id]);
             return (
               <button

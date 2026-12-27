@@ -346,9 +346,9 @@ function buildRawContractArticles(
           subitems: [
             'a) prieskum trhu a cielené oslovovanie potenciálnych nadobúdateľov a investorov na vlastné náklady a vlastné podnikateľské riziko,',
             isDeferred
-              ? 'b) prezentácia Predmetu prevodu potenciálnym Kupujúcim, vedenie obchodných rokovaní a odporúčanie konečnej Kúpnej ceny Objednávateľovi pred uzatvorením Hlavnej zmluvy postupom podľa Článku III,'
-              : 'b) prezentácia Predmetu prevodu potenciálnym Kupujúcim za Kúpnu cenu stanovenú v súlade s Článkom III tejto Zmluvy,',
-            'c) predbežné vyhodnotenie bonity a serióznosti záujmu Kupujúceho a koordinácia úvodnej obchodnej komunikácie,',
+              ? 'b) informačné predstavenie Predmetu prevodu potenciálnym Kupujúcim a následné odovzdanie cenového odporúčania Objednávateľovi pred uzatvorením Hlavnej zmluvy postupom podľa Článku III,'
+              : 'b) informačné predstavenie Predmetu prevodu potenciálnym Kupujúcim na základe podkladov Objednávateľa podľa Článku III tejto Zmluvy,',
+            'c) predbežné vyhodnotenie bonity a serióznosti záujmu Kupujúceho a odovzdanie prvotného kontaktu Objednávateľovi,',
             'd) formálne oznámenie identifikačných a kontaktných údajov Kupujúceho Objednávateľovi postupom podľa Článku IV tejto Zmluvy,',
             'e) obchodná súčinnosť pri koordinácii podmienok transakcie a uzatvorenia dvoch notárskych zápisníc u príslušného notára.',
           ],
@@ -388,7 +388,7 @@ function buildRawContractArticles(
           ? [
               {
                 code: '3.2.',
-                text: `Určenie konečnej Kúpnej ceny pred uzatvorením Hlavnej zmluvy (odložené určenie ceny): Zmluvné strany výslovne konštatujú, že ku dňu podpisu tejto Zmluvy nie je konečná predajná cena pre Kupujúceho (ďalej len „Kúpna cena“) ešte známa ani pevne určená. Poskytovateľ je oprávnený rokovať s potenciálnymi Kupujúcimi a odporučí Objednávateľovi výšku Kúpnej ceny písomne alebo e-mailom (ďalej len „Cenové odporúčanie“) najmenej ${data.priceRecommendationNoticeDays} dní pred plánovaným uzatvorením Hlavnej zmluvy a notárskych zápisníc. Objednávateľ si zachováva právo rozhodnúť, či Hlavnú zmluvu za odporúčanú Kúpnu cenu uzavrie; ak však Kúpna cena dosahuje najmenej Cenu Objednávateľa a Objednávateľ transakciu s Kupujúcim uzavrie, záväzne platí vzorec výpočtu Odmeny podľa ods. 3.3.`,
+                text: `Určenie konečnej Kúpnej ceny pred uzatvorením Hlavnej zmluvy (odložené určenie ceny): Zmluvné strany výslovne konštatujú, že ku dňu podpisu tejto Zmluvy nie je konečná predajná cena pre Kupujúceho (ďalej len „Kúpna cena“) ešte známa ani pevne určená. Poskytovateľ je oprávnený oslovovať potenciálnych Kupujúcich, zisťovať ich predbežný cenový záujem a odporučiť Objednávateľovi výšku Kúpnej ceny písomne alebo e-mailom (ďalej len „Cenové odporúčanie“) najmenej ${data.priceRecommendationNoticeDays} dní pred plánovaným uzatvorením Hlavnej zmluvy a notárskych zápisníc. Objednávateľ si zachováva právo rozhodnúť, či Hlavnú zmluvu za odporúčanú Kúpnu cenu uzavrie; ak však Kúpna cena dosahuje najmenej Cenu Objednávateľa a Objednávateľ transakciu s Kupujúcim uzavrie, záväzne platí vzorec výpočtu Odmeny podľa ods. 3.3.`,
               },
               {
                 code: '3.3.',
@@ -551,13 +551,9 @@ function buildRawContractArticles(
           ? [
               {
                 code: '5.3.',
-                text: `Voliteľné určenie ďalšej obchodnej spoločnosti (ďalšieho Poskytovateľa) v Druhej notárskej zápisnici: Po oznámení konečnej Kúpnej ceny a pred začatím vyhotovovania notárskych zápisníc je Poskytovateľ oprávnený (na základe písomného oznámenia Objednávateľovi) označiť jednu alebo viacero ďalších obchodných spoločností (najmä s.r.o.) ako ďalšieho Poskytovateľa, ktorý sa na realizácii akvizičnej spolupráce spolupodieľa (napr. ${data.coProviderName}, IČO: ${data.coProviderIco}). V takom prípade sa celková Odmena v Druhej notárskej zápisnici rozdelí medzi pôvodného Poskytovateľa a ďalšieho Poskytovateľa v určenom pomere (${
-                  data.includeModelExamples
-                    ? `modelovo: pôvodný Poskytovateľ ${calc.primaryProviderSharePercent} % = ${formatEUR(calc.primaryProviderShareAmount)} / ďalší Poskytovateľ ${data.coProviderSharePercent} % = ${formatEUR(calc.coProviderShareAmount)}`
-                    : `pôvodný Poskytovateľ ${calc.primaryProviderSharePercent} % / ďalší Poskytovateľ ${data.coProviderSharePercent} %`
-                }) za splnenia týchto podmienok:`,
+                text: `Voliteľné určenie ďalšej obchodnej spoločnosti (ďalšieho Poskytovateľa) v Druhej notárskej zápisnici: Pred vyhotovením notárskych zápisníc je Poskytovateľ oprávnený označiť jednu alebo viacero ďalších obchodných spoločností (najmä s.r.o.) ako ďalšieho Poskytovateľa, ktorý sa na realizácii akvizičnej spolupráce spolupodieľa. Konkrétna identifikácia ďalšieho Poskytovateľa (obchodné meno, IČO, IBAN) a presné rozdelenie celkovej Odmeny medzi pôvodného Poskytovateľa a prípadných ďalších Poskytovateľov sa určia až priamo v Druhej notárskej zápisnici za splnenia týchto podmienok:`,
                 subitems: [
-                  'a) rozdelenie Odmeny nesmie navýšiť Cenu Objednávateľa ani celkovú sumu Odmeny platenú z notárskej úschovy,',
+                  'a) rozdelenie Odmeny nesmie navýšiť Cenu Objednávateľa ani celkovú sumu Odmeny platenú z notárskej úschovy; Objednávateľovi nevzniká voči ďalším Poskytovateľom žiadny záväzok nad rámec celkovej Odmeny,',
                   'b) ďalší Poskytovateľ disponuje príslušným podnikateľským oprávnením (voľná živnosť), pristúpi k Druhej notárskej zápisnici ako oprávnený príjemca svojho podielu (s vlastným IBAN) a vystaví Objednávateľovi samostatnú faktúru na svoj podiel podľa platných predpisov o DPH,',
                   'c) žiadne doplnenie ani zmena ďalšieho Poskytovateľa nemôže prebehnúť bez predchádzajúceho písomného súhlasu pôvodného Poskytovateľa; výplatou určených podielov všetkým Poskytovateľom z notárskej úschovy je celý záväzok Objednávateľa na úhradu Odmeny riadne splnený.',
                 ],
@@ -601,53 +597,71 @@ function buildRawContractArticles(
       title: data.includeStrictNonCompete
         ? 'Prísna konkurenčná doložka, zákaz obchádzania a ochrana pred priamym obchodom'
         : 'Zákaz obchádzania a ochrana pred priamym obchodom',
-      clauses: [
-        {
-          code: '6.1.',
-          text: `Ochranné obdobie: Záväzok ochrany predstaveného Kupujúceho, prísny zákaz jeho obídenia a nárok Poskytovateľa na Odmenu trvajú počas celej doby trvania tejto Zmluvy a po dobu ${data.protectionMonths} mesiacov odo dňa jej skončenia alebo odo dňa Okamihu registrácie príslušného Kupujúceho podľa Článku IV, podľa toho, čo nastane neskôr (ďalej len „Ochranné obdobie“).`,
-        },
-        {
-          code: '6.2.',
-          text: `Prísny zákaz priameho obchodu a obchádzania (Anti-circumvention): Objednávateľ sa zaväzuje, že počas Ochranného obdobia neuzatvorí priamo ani prostredníctvom tretej osoby Hlavnú zmluvu ani inú právne či ekonomicky porovnateľnú dohodu (vrátane zmluvy o budúcej zmluve, rezervačnej zmluvy, zmluvy o pôžičke konvertibilnej na obchodný podiel, prevodu podielu v účelovo založenej spoločnosti — SPV, záložného práva s prepadnutím zálohu, nájmu s opciou na kúpu alebo opčnej zmluvy), ktorej predmetom je priamy alebo nepriamy prevod Predmetu prevodu alebo jeho podstatnej časti na Kupujúceho, bez účasti Poskytovateľa a bez súbežného vyplatenia plnej Odmeny Poskytovateľovi cez notársku úschovu podľa Článku V.`,
-        },
-        {
-          code: '6.3.',
-          text: `Rozsah pojmu Kupujúci a vyvrátiteľná domnienka obídenia: Za Kupujúceho predstaveného Poskytovateľom sa na účely tohto Článku a Článku VII považuje nielen pôvodne oznámená osoba, ale aj akákoľvek:`,
-          subitems: [
-            'a) osoba ovládaná alebo ovládajúca v zmysle § 66a Obchodného zákonníka alebo osoba tvoriaca s Kupujúcim podnikateľské zoskupenie,',
-            'b) blízka osoba v zmysle § 116 a § 117 zákona č. 40/1964 Zb. Občiansky zákonník,',
-            'c) štatutárny orgán, prokurista, člen dozornej rady, spoločník, tichý spoločník, kľúčový zamestnanec alebo osoba konajúca v zhode s pôvodne oznámeným Kupujúcim,',
-            'd) účelovo založená právnická osoba (SPV), zverenecký fond alebo investičný nástroj, ktorého konečným užívateľom výhod podľa zákona č. 297/2008 Z. z. je pôvodne oznámený Kupujúci alebo niektorá z osôb podľa písm. a) až c).',
-            'V prípade, ak dôjde počas Ochranného obdobia k prevodu Predmetu prevodu na niektorú z osôb podľa písm. a) až d) mimo mechanizmu podľa Článku V, platí domnienka, že Objednávateľ úmyselne obišiel Poskytovateľa, pokiaľ Objednávateľ do 7 pracovných dní od výzvy hodnoverne nepreukáže opak.',
-          ],
-        },
-        ...(data.includeStrictNonCompete
-          ? [
-              {
-                code: '6.4.',
-                text: `Prísna konkurenčná doložka: V záujme ochrany oprávneného obchodného záujmu, akvizičného know-how a kontaktnej siete Poskytovateľa sa Objednávateľ výslovne zaväzuje, že počas celej doby trvania tejto Zmluvy a po dobu ${data.nonCompeteMonths} mesiacov po jej skončení (pokiaľ nie je Ochranné obdobie dlhšie):`,
-                subitems: [
-                  'a) nepoverí žiadneho iného akvizičného manažéra, sprostredkovateľa, investičného poradcu ani konkurenčnú osobu vyhľadávaním alebo oslovovaním Kupujúcich už riadne zaregistrovaných Poskytovateľom podľa Článku IV,',
-                  'b) neposkytne kontakt, identifikačné údaje, cenovú stratégiu, investičné memorandum ani rokovacie podklady získané od Poskytovateľa žiadnej tretej osobe alebo konkurentovi Poskytovateľa,',
-                  'c) neuzatvorí žiadny nadväzujúci, paralelný ani dodatočný obchodný kontrakt týkajúci sa Predmetu prevodu s Kupujúcim predstaveným Poskytovateľom s cieľom vyňať transakciu alebo jej časť z režimu tejto Zmluvy,',
-                  'd) zdrží sa priameho či nepriameho ponúkania konkurenčných podmienok (najmä zníženej ceny bez zohľadnenia Odmeny Poskytovateľa) Kupujúcim zaregistrovaným v zmysle Článku IV.',
-                ],
+      clauses: (() => {
+        const list: RawContractArticle['clauses'] = [
+          {
+            code: '',
+            text: `Ochranné obdobie: Záväzok ochrany predstaveného Kupujúceho, prísny zákaz jeho obídenia a nárok Poskytovateľa na Odmenu trvajú počas celej doby trvania tejto Zmluvy a po dobu ${data.protectionMonths} mesiacov odo dňa jej skončenia alebo odo dňa Okamihu registrácie príslušného Kupujúceho podľa Článku IV, podľa toho, čo nastane neskôr (ďalej len „Ochranné obdobie“).`,
+          },
+          {
+            code: '',
+            text: `Prísny zákaz priameho obchodu a obchádzania (Anti-circumvention): Objednávateľ sa zaväzuje, že počas Ochranného obdobia neuzatvorí priamo ani prostredníctvom tretej osoby Hlavnú zmluvu ani inú právne či ekonomicky porovnateľnú dohodu (vrátane zmluvy o budúcej zmluve, rezervačnej zmluvy, zmluvy o pôžičke konvertibilnej na obchodný podiel, prevodu podielu v účelovo založenej spoločnosti — SPV, záložného práva s prepadnutím zálohu, nájmu s opciou na kúpu alebo opčnej zmluvy), ktorej predmetom je priamy alebo nepriamy prevod Predmetu prevodu alebo jeho podstatnej časti na Kupujúceho, bez účasti Poskytovateľa a bez súbežného vyplatenia plnej Odmeny Poskytovateľovi cez notársku úschovu podľa Článku V.`,
+          },
+          {
+            code: '',
+            text: `Rozsah pojmu Kupujúci a vyvrátiteľná domnienka obídenia: Za Kupujúceho predstaveného Poskytovateľom sa na účely tohto Článku a Článku VII považuje nielen pôvodne oznámená osoba, ale aj akákoľvek:`,
+            subitems: [
+              'a) osoba ovládaná alebo ovládajúca v zmysle § 66a Obchodného zákonníka alebo osoba tvoriaca s Kupujúcim podnikateľské zoskupenie,',
+              'b) blízka osoba v zmysle § 116 a § 117 zákona č. 40/1964 Zb. Občiansky zákonník,',
+              'c) štatutárny orgán, prokurista, člen dozornej rady, spoločník, tichý spoločník, kľúčový zamestnanec alebo osoba konajúca v zhode s pôvodne oznámeným Kupujúcim,',
+              'd) účelovo založená právnická osoba (SPV), zverenecký fond alebo investičný nástroj, ktorého konečným užívateľom výhod podľa zákona č. 297/2008 Z. z. je pôvodne oznámený Kupujúci alebo niektorá z osôb podľa písm. a) až c).',
+              'V prípade, ak dôjde počas Ochranného obdobia k prevodu Predmetu prevodu na niektorú z osôb podľa písm. a) až d) mimo mechanizmu podľa Článku V, platí domnienka, že Objednávateľ úmyselne obišiel Poskytovateľa, pokiaľ Objednávateľ do 7 pracovných dní od výzvy hodnoverne nepreukáže opak.',
+            ],
+          },
+          data.includeExclusivity
+            ? {
+                code: '',
+                text: `Výhradnosť spolupráce: Počas doby trvania tejto Zmluvy sa Objednávateľ zaväzuje, že Predmet prevodu nebude ponúkať ani predávať prostredníctvom iných sprostredkovateľov, maklérov alebo tretích osôb, nebude ho sám aktívne ponúkať potenciálnym záujemcom a nebude ho zverejňovať ani inzerovať na realitných či iných verejných inzertných portáloch bez predchádzajúceho písomného súhlasu Poskytovateľa.`,
+              }
+            : {
+                code: '',
+                text: `Nevýhradnosť spolupráce: Táto Zmluva sa uzatvára ako nevýhradná. Objednávateľ je oprávnený Predmet prevodu ponúkať a predávať aj sám alebo prostredníctvom tretích osôb; tým však nie je dotknutá ochrana Kupujúcich už riadne oznámených Poskytovateľom podľa Článku IV ani nárok Poskytovateľa na Odmenu za takto predstavených Kupujúcich.`,
               },
-            ]
-          : []),
-        {
-          code: data.includeStrictNonCompete ? '6.5.' : '6.4.',
-          text: nonSolicitationClause,
-        },
-        {
-          code: data.includeStrictNonCompete ? '6.6.' : '6.5.',
-          text: `Informačná a dôkazná povinnosť Objednávateľa: Ak má Poskytovateľ dôvodné podozrenie, že došlo k porušeniu tohto Článku, je Objednávateľ povinný na písomnú výzvu Poskytovateľa najneskôr do 10 pracovných dní predložiť písomné čestné vyhlásenie ${
-            data.clientEntityType === 'fo'
-              ? 'vlastnoručne podpísané Objednávateľom'
-              : 'štatutárneho orgánu'
-          } o tom, či a komu bol Predmet prevodu (alebo jeho časť) prevedený, spolu s kúpnou cenou a základnou identifikáciou nadobúdateľa v rozsahu potrebnom na overenie dodržania tejto Zmluvy.`,
-        },
-      ],
+        ];
+
+        if (data.includeStrictNonCompete) {
+          list.push({
+            code: '',
+            text: `Prísna konkurenčná doložka: V záujme ochrany oprávneného obchodného záujmu, akvizičného know-how a kontaktnej siete Poskytovateľa sa Objednávateľ výslovne zaväzuje, že počas celej doby trvania tejto Zmluvy a po dobu ${data.nonCompeteMonths} mesiacov po jej skončení (pokiaľ nie je Ochranné obdobie dlhšie):`,
+            subitems: [
+              'a) nepoverí žiadneho iného akvizičného manažéra, sprostredkovateľa, investičného poradcu ani konkurenčnú osobu vyhľadávaním alebo oslovovaním Kupujúcich už riadne zaregistrovaných Poskytovateľom podľa Článku IV,',
+              'b) neposkytne kontakt, identifikačné údaje, cenovú stratégiu, investičné memorandum ani rokovacie podklady získané od Poskytovateľa žiadnej tretej osobe alebo konkurentovi Poskytovateľa,',
+              'c) neuzatvorí žiadny nadväzujúci, paralelný ani dodatočný obchodný kontrakt týkajúci sa Predmetu prevodu s Kupujúcim predstaveným Poskytovateľom s cieľom vyňať transakciu alebo jej časť z režimu tejto Zmluvy,',
+              'd) zdrží sa priameho či nepriameho ponúkania konkurenčných podmienok (najmä zníženej ceny bez zohľadnenia Odmeny Poskytovateľa) Kupujúcim zaregistrovaným v zmysle Článku IV.',
+            ],
+          });
+        }
+
+        list.push(
+          {
+            code: '',
+            text: nonSolicitationClause,
+          },
+          {
+            code: '',
+            text: `Informačná a dôkazná povinnosť Objednávateľa: Ak má Poskytovateľ dôvodné podozrenie, že došlo k porušeniu tohto Článku, je Objednávateľ povinný na písomnú výzvu Poskytovateľa najneskôr do 10 pracovných dní predložiť písomné čestné vyhlásenie ${
+              data.clientEntityType === 'fo'
+                ? 'vlastnoručne podpísané Objednávateľom'
+                : 'štatutárneho orgánu'
+            } o tom, či a komu bol Predmet prevodu (alebo jeho časť) prevedený, spolu s kúpnou cenou a základnou identifikáciou nadobúdateľa v rozsahu potrebnom na overenie dodržania tejto Zmluvy.`,
+          }
+        );
+
+        return list.map((clause, index) => ({
+          ...clause,
+          code: `6.${index + 1}.`,
+        }));
+      })(),
       lawyerNote: data.includeStrictNonCompete
         ? {
             heading: 'Právna sila konkurenčnej doložky (Non-Compete)',

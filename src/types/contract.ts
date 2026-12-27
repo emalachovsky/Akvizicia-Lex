@@ -69,6 +69,7 @@ export interface ContractData {
   arbitrationCourtName: string;
   includePriceFloorProtection: boolean;
   includeNonSolicitation: boolean;
+  includeExclusivity: boolean;
   includeStrictNonCompete: boolean;
   includePenalties: boolean;
   includePenaltyPercent: boolean;

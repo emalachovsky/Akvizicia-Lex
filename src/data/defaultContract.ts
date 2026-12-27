@@ -65,6 +65,7 @@ export const DEFAULT_CONTRACT_DATA: ContractData = {
   arbitrationCourtName: 'Rozhodcovský súd Slovenskej advokátskej komory',
   includePriceFloorProtection: true,
   includeNonSolicitation: true,
+  includeExclusivity: true,
   includeStrictNonCompete: true,
   includePenalties: true,
   includePenaltyPercent: true,

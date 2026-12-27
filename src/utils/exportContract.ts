@@ -766,15 +766,19 @@ export async function downloadContractDocx(
   if (data.includeCoProviderOption) {
     annex1Rows.push([
       'Delenie Odmeny (ďalšia s.r.o. v 2. zápisnici)',
-      data.includeModelExamples || !isDeferred
-        ? `Pôvodný Poskytovateľ (${calc.primaryProviderSharePercent} %): ${formatEUR(calc.primaryProviderShareAmount)} · Ďalší Poskytovateľ — ${data.coProviderName}, IČO: ${data.coProviderIco} (${data.coProviderSharePercent} %): ${formatEUR(calc.coProviderShareAmount)}`
-        : `Pôvodný Poskytovateľ (${calc.primaryProviderSharePercent} %) · Ďalší Poskytovateľ — ${data.coProviderName}, IČO: ${data.coProviderIco} (${data.coProviderSharePercent} %)`,
+      'Určí sa až priamo v Druhej notárskej zápisnici (Čl. V ods. 5.3)',
     ]);
   }
 
   annex1Rows.push(
     ['Dohodnutý Notársky úrad', getNotaryLabel(data)],
     ['Úhrada poplatkov za notársku úschovu', getNotaryFeePayerLabel(data.notaryFeePaidBy)],
+    [
+      'Režim výhradnosti',
+      data.includeExclusivity
+        ? 'Výhradná spolupráca — bez predaja cez iných, vlastného aktívneho ponúkania a realitných portálov'
+        : 'Nevýhradná spolupráca (ochrana registrovaných Kupujúcich ostáva zachovaná)',
+    ],
     [
       data.includeStrictNonCompete
         ? 'Ochranné obdobie / Konkurenčná doložka'
@@ -1010,22 +1014,20 @@ export async function downloadContractDocx(
       spacing: { before: 0, after: 90, line: 295 },
       children: [
         bodyRun(
-          `Druhá výplata (pôvodný Poskytovateľ — ${isDeferred ? 'zvyšný rozdiel cien' : 'Odmena'}): `,
+          `Druhá výplata (Odmena Poskytovateľa — ${isDeferred ? 'zvyšný rozdiel cien' : 'Odmena'}): `,
           { bold: true, color: COLOR_LAPIS }
         ),
         bodyRun(
           isDeferred && !data.includeModelExamples
-            ? data.includeCoProviderOption
-              ? `${calc.primaryProviderSharePercent} % zo zvyšného rozdielu nad Cenu Objednávateľa na účet `
-              : 'celý zvyšný rozdiel nad Cenu Objednávateľa na účet '
-            : `${formatEUR(data.includeCoProviderOption ? calc.primaryProviderShareAmount : calc.providerTotalInvoice)}${
-                data.includeCoProviderOption
-                  ? ` (${calc.primaryProviderSharePercent} % z celkovej Odmeny ${formatEUR(calc.providerTotalInvoice)})`
-                  : ''
-              } na účet `
+            ? 'celý zvyšný rozdiel nad Cenu Objednávateľa na účet '
+            : `${formatEUR(calc.providerTotalInvoice)} na účet `
         ),
         monoRun(data.provider.iban, { size: 16, color: COLOR_INK }),
-        bodyRun('.'),
+        bodyRun(
+          data.includeCoProviderOption
+            ? ' (príp. rozdelená medzi viacerých Poskytovateľov podľa nižšie uvedeného bodu).'
+            : '.'
+        ),
       ],
     })
   );
@@ -1036,17 +1038,13 @@ export async function downloadContractDocx(
         alignment: AlignmentType.BOTH,
         spacing: { before: 0, after: 90, line: 295 },
         children: [
-          bodyRun(`Tretia výplata (ďalší Poskytovateľ — ${data.coProviderName}): `, {
+          bodyRun('Delenie Odmeny medzi viacerých Poskytovateľov: ', {
             bold: true,
             color: COLOR_INK,
           }),
           bodyRun(
-            isDeferred && !data.includeModelExamples
-              ? `${data.coProviderSharePercent} % z celkovej Odmeny na účet `
-              : `${formatEUR(calc.coProviderShareAmount)} (${data.coProviderSharePercent} % z Odmeny) na účet `
+            'identifikácia prípadného ďalšieho Poskytovateľa (obchodné meno, IČO, IBAN) a presné rozdelenie celkovej Odmeny sa určia až priamo v Druhej notárskej zápisnici (bez navýšenia celkovej Odmeny alebo Ceny Objednávateľa). Každý Poskytovateľ vystaví samostatnú faktúru na svoj podiel.'
           ),
-          monoRun(data.coProviderIban, { size: 16, color: COLOR_INK }),
-          bodyRun('. Pristúpi k 2. zápisnici a vystaví samostatnú faktúru.'),
         ],
       })
     );
@@ -1075,30 +1073,35 @@ export async function downloadContractDocx(
     }),
     new Paragraph({
       alignment: AlignmentType.BOTH,
-      spacing: { before: 0, after: 90, line: 295 },
+      spacing: { before: 0, after: data.includeExekucnyTitulNote ? 90 : 0, line: 295 },
       children: [
         bodyRun('Úhrada poplatkov notára: ', { bold: true, color: COLOR_INK }),
         bodyRun(`${getNotaryFeePayerLabel(data.notaryFeePaidBy)}.`),
       ],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.BOTH,
-      spacing: { before: 0, after: 0, line: 295 },
-      children: [
-        bodyRun('Odporúčané posilnenie (§ 45 Exekučného poriadku): ', {
-          bold: true,
-          color: COLOR_INK,
-        }),
-        bodyRun(
-          circumventionOn
-            ? data.includeModelExamples
-              ? `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu zmluvnej pokuty (${formatEUR(calc.penaltyAmount)}) v prípade obídenia Poskytovateľa.`
-              : `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu zmluvnej pokuty podľa Článku VII (${circumventionSummary}) v prípade obídenia Poskytovateľa.`
-            : `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu dohodnutej Odmeny podľa Článku III.`
-        ),
-      ],
     })
   );
+
+  if (data.includeExekucnyTitulNote) {
+    bodyChildren.push(
+      new Paragraph({
+        alignment: AlignmentType.BOTH,
+        spacing: { before: 0, after: 0, line: 295 },
+        children: [
+          bodyRun('Odporúčané posilnenie (§ 45 Exekučného poriadku): ', {
+            bold: true,
+            color: COLOR_INK,
+          }),
+          bodyRun(
+            circumventionOn
+              ? data.includeModelExamples
+                ? `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu zmluvnej pokuty (${formatEUR(calc.penaltyAmount)}) v prípade obídenia Poskytovateľa.`
+                : `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu zmluvnej pokuty podľa Článku VII (${circumventionSummary}) v prípade obídenia Poskytovateľa.`
+              : `samostatný odsek o súhlase s priamou vykonateľnosťou záväzku na úhradu dohodnutej Odmeny podľa Článku III.`
+          ),
+        ],
+      })
+    );
+  }
 
   // ── Príloha č. 4 (Spotrebiteľ — zákon č. 108/2024 Z. z.) ──────────────────
   if (isConsumerModeActive(data)) {
