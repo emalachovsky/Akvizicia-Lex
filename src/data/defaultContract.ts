@@ -66,6 +66,7 @@ export const DEFAULT_CONTRACT_DATA: ContractData = {
   includePriceFloorProtection: true,
   includeNonSolicitation: true,
   includeExclusivity: true,
+  exclusivityMonths: 12,
   includeStrictNonCompete: true,
   includePenalties: true,
   includePenaltyPercent: true,

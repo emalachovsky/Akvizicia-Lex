@@ -54,6 +54,7 @@ export function normalizeContractData(raw: Partial<ContractData> | undefined): C
       typeof parsed.includeExclusivity === 'boolean'
         ? parsed.includeExclusivity
         : d.includeExclusivity,
+    exclusivityMonths: safeNumber(parsed.exclusivityMonths, d.exclusivityMonths),
     includePenalties:
       typeof parsed.includePenalties === 'boolean'
         ? parsed.includePenalties

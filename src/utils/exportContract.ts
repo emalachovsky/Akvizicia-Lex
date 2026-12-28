@@ -776,7 +776,7 @@ export async function downloadContractDocx(
     [
       'Režim výhradnosti',
       data.includeExclusivity
-        ? 'Výhradná spolupráca — bez predaja cez iných, vlastného aktívneho ponúkania a realitných portálov'
+        ? `Výhradná spolupráca (${data.exclusivityMonths} mes.) — bez predaja cez iných, vlastného aktívneho ponúkania a realitných portálov`
         : 'Nevýhradná spolupráca (ochrana registrovaných Kupujúcich ostáva zachovaná)',
     ],
     [

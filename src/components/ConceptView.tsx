@@ -700,12 +700,12 @@ export function ConceptView({
                   <div className="py-3.5">
                     <dt className="font-semibold text-[#1C1917]">
                       {data.includeExclusivity
-                        ? 'Výhradnosť spolupráce'
+                        ? `Výhradnosť spolupráce (${data.exclusivityMonths} mes.)`
                         : 'Nevýhradný režim spolupráce'}
                     </dt>
                     <dd className="mt-1 text-[#57534E]">
                       {data.includeExclusivity
-                        ? 'Objednávateľ nesmie počas trvania zmluvy predávať cez iných sprostredkovateľov, sám aktívne ponúkať ani zverejňovať ponuku na realitných portáloch.'
+                        ? `Po dobu ${data.exclusivityMonths} mesiacov od podpisu nesmie Objednávateľ predávať cez iných sprostredkovateľov, sám aktívne ponúkať ani zverejňovať ponuku na realitných portáloch.`
                         : 'Objednávateľ môže ponúkať aj sám alebo cez tretie osoby, no ochrana a Odmena za už registrovaných kupujúcich ostávajú zachované.'}
                     </dd>
                   </div>

@@ -308,7 +308,7 @@ Tel.: ${data.provider.phone}`;
               <dt className="font-medium text-[#57534E]">Režim výhradnosti</dt>
               <dd className="sm:col-span-2 text-[#1C1917]">
                 {data.includeExclusivity
-                  ? 'Výhradná spolupráca — bez predaja cez iných, vlastného aktívneho ponúkania a realitných portálov'
+                  ? `Výhradná spolupráca (${data.exclusivityMonths} mes.) — bez predaja cez iných, vlastného aktívneho ponúkania a realitných portálov`
                   : 'Nevýhradná spolupráca (ochrana registrovaných Kupujúcich ostáva zachovaná)'}
               </dd>
             </div>

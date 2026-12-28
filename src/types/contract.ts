@@ -70,6 +70,7 @@ export interface ContractData {
   includePriceFloorProtection: boolean;
   includeNonSolicitation: boolean;
   includeExclusivity: boolean;
+  exclusivityMonths: number;
   includeStrictNonCompete: boolean;
   includePenalties: boolean;
   includePenaltyPercent: boolean;

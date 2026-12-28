@@ -908,24 +908,44 @@ export function ContractDocumentView({
                   za porušenie alebo priame obídenie Poskytovateľa (Čl. VII).
                 </div>
 
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[#DFD9CE] bg-white p-3">
-                  <input
-                    type="checkbox"
-                    checked={data.includeExclusivity}
-                    onChange={(e) =>
-                      updateField('includeExclusivity', e.target.checked)
-                    }
-                    className="mt-0.5 h-4 w-4 accent-[#1E3A5F]"
-                  />
-                  <span className="text-[12.5px] leading-[1.4] text-[#1C1917]">
-                    <strong>Výhradnosť spolupráce</strong>
-                    <span className="block text-[#57534E]">
-                      Objednávateľ nesmie predávať cez iných, sám aktívne ponúkať ani
-                      zverejňovať ponuku na realitných portáloch. Po vypnutí je zmluva
-                      nevýhradná.
+                <div className="space-y-2.5 rounded-md border border-[#DFD9CE] bg-white p-3">
+                  <label className="flex cursor-pointer items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={data.includeExclusivity}
+                      onChange={(e) =>
+                        updateField('includeExclusivity', e.target.checked)
+                      }
+                      className="mt-0.5 h-4 w-4 accent-[#1E3A5F]"
+                    />
+                    <span className="text-[12.5px] leading-[1.4] text-[#1C1917]">
+                      <strong>Výhradnosť spolupráce</strong>
+                      <span className="block text-[#57534E]">
+                        Objednávateľ nesmie predávať cez iných, sám aktívne ponúkať ani
+                        zverejňovať ponuku na realitných portáloch. Po vypnutí je zmluva
+                        nevýhradná.
+                      </span>
                     </span>
-                  </span>
-                </label>
+                  </label>
+                  {data.includeExclusivity && (
+                    <div className="border-t border-[#EBE6DF] pt-2.5">
+                      <label className={labelClass}>Doba výhradnosti (mesiace)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        value={data.exclusivityMonths}
+                        onChange={(e) =>
+                          updateField(
+                            'exclusivityMonths',
+                            Math.max(1, Math.min(60, Number(e.target.value) || 1))
+                          )
+                        }
+                        className={`${inputClass} font-legal-mono`}
+                      />
+                    </div>
+                  )}
+                </div>
 
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[#DFD9CE] bg-white p-3">
                   <input

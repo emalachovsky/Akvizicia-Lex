@@ -621,7 +621,7 @@ function buildRawContractArticles(
           data.includeExclusivity
             ? {
                 code: '',
-                text: `Výhradnosť spolupráce: Počas doby trvania tejto Zmluvy sa Objednávateľ zaväzuje, že Predmet prevodu nebude ponúkať ani predávať prostredníctvom iných sprostredkovateľov, maklérov alebo tretích osôb, nebude ho sám aktívne ponúkať potenciálnym záujemcom a nebude ho zverejňovať ani inzerovať na realitných či iných verejných inzertných portáloch bez predchádzajúceho písomného súhlasu Poskytovateľa.`,
+                text: `Výhradnosť spolupráce: Po dobu ${data.exclusivityMonths} mesiacov odo dňa podpísania tejto Zmluvy (ďalej len „Doba výhradnosti“) sa Objednávateľ zaväzuje, že Predmet prevodu nebude ponúkať ani predávať prostredníctvom iných sprostredkovateľov, maklérov alebo tretích osôb, nebude ho sám aktívne ponúkať potenciálnym záujemcom a nebude ho zverejňovať ani inzerovať na realitných či iných verejných inzertných portáloch bez predchádzajúceho písomného súhlasu Poskytovateľa.`,
               }
             : {
                 code: '',
